@@ -1,0 +1,6 @@
+# LF line ends everywhere, whatever core.autocrlf says; pictures are binary
+* text=auto eol=lf
+app/src/vendor/** -diff linguist-vendored
+reader/tests/data/** -text
+*.png binary
+*.ico binary

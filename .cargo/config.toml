@@ -1,0 +1,2 @@
+[alias]
+tools = "run --quiet --locked --manifest-path tools/Cargo.toml --"

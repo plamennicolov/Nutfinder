@@ -1,0 +1,63 @@
+[package]
+name = "nutfinder-service"
+version = "0.0.0" # not used: it is always part of an app with its own version
+description = "Finds, prepares and searches the CAD files for Nutfinder"
+license = "Apache-2.0"
+repository = "https://github.com/plamennicolov/Nutfinder"
+edition = "2021"
+publish = false
+
+[lib]
+name = "nutfinder_service"
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+fancy-regex = "0.22"
+flate2 = { version = "1.2.0", default-features = false, features = ["zlib-rs"] }
+form_urlencoded = "1.2"
+half = { version = "2.7", features = ["bytemuck"] }
+bytemuck = "1.25"
+image = { version = "0.25.10", default-features = false, features = ["ico", "webp"] }
+indexmap = { version = "2.15", features = ["serde"] }
+log = { version = "0.4", features = ["std"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+unicode-normalization = "0.1.26"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+# Uses the encryption that is part of Windows. ureq does so only when told, see web.rs
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dxgi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.62"
+winreg = "0.56"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_JobObjects",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Shell",
+] }
+
+[target.'cfg(not(windows))'.dependencies]
+libc = "0.2"
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+tempfile = "3"

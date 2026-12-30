@@ -1,0 +1,14 @@
+fastener: bolt, nut, washer, rivet, stud
+drawing: pdf, dxf, slddrw, title block
+assembly: sldasm, f3z, scasm
+pulley: 6pk, 5pk, 4pk, 8pk, gt2, htd
+airplane: wing, fuselage, aileron, tail
+wing: airfoil
+bearing: skf, 2rs, 2rsh, zz
+rotor: brake
+suspension: shock, spring, coilover, wishbone, knuckle
+bracket: clamp
+motorcycle: harley, yamaha, kawasaki, ducati, ktm
+frame: tube
+brake: caliper, pad, disc
+electronics: circuit board, sensor, controller, battery

@@ -1,0 +1,276 @@
+nut, гайка
+bolt, screw, болт, винт, шуруп
+washer, шайба, подложна шайба
+rivet, нит
+stud, threaded rod, шпилка
+thread, threading, резба, резьба, винтова линия
+fastener, крепеж, скрепителен елемент
+dowel, щифт
+pin, щифт, шип
+key, keyway, шпонка
+cotter, split pin, шплент
+circlip, snap ring, retaining ring, retainer, seeger, зегерка, зегер, зегер пръстен, стопорен пръстен
+clip, скоба, щипка
+bearing, лагер, подшипник
+bushing, bush, sleeve, втулка, лагерна втулка
+spacer, standoff, distance piece, дистанционер, дистанционна втулка, дистанция
+pulley, sheave, belt wheel, ремъчна шайба, шайба, ролка, шкив
+belt, ремък, ремень
+timing pulley, toothed pulley, toothed belt pulley, timing belt pulley, зъбчатка
+timing belt, toothed belt, зъбен ремък, ангренажен ремък
+chain, верига, цепь
+sprocket, chainring, верижно колело, зъбчатка, звездочка
+gear, cogwheel, cog, pinion, зъбно колело, зъбчатка, пиньон, шестерня
+gearbox, transmission, gear reducer, скоростна кутия, редуктор, трансмисия
+rack, рейка, зъбна рейка
+worm, червяк
+clutch, съединител, амбреаж
+coupling, coupler, съединение, съединител, муфа, муфта
+shaft, axle, spindle, arbor, вал, ос
+camshaft, cam, разпределителен вал, гърбица
+crankshaft, crank, колянов вал, коляно
+piston, бутало, поршень
+cylinder, цилиндър
+cylinder head, цилиндрова глава
+connecting rod, conrod, мотовилка
+valve, клапан, вентил
+engine, motor, двигател, мотор
+turbo, turbocharger, турбина, турбо, турбокомпресор
+supercharger, blower, механичен компресор, компресор
+compressor, компресор
+impeller, работно колело
+propeller, prop, airscrew, витло, перка, пропелер
+fan, вентилатор
+pump, помпа, насос
+injector, инжектор, дюза
+nozzle, дюза, накрайник, сопло
+throttle, дросел, дроселова клапа
+manifold, колектор, коллектор
+exhaust, muffler, silencer, tailpipe, ауспух, глушител, изпускателен
+intake, inlet, air intake, всмукателен, вход, вход за въздух
+outlet, изход
+radiator, радиатор
+cooler, intercooler, охладител, интеркулер
+heatsink, heat sink, радиатор, охладител
+filter, филтър
+tank, reservoir, резервоар, казанче
+hose, маркуч, шланг
+pipe, tube, tubing, piping, тръба, тръбичка, труба
+elbow, bend, bent pipe, коляно, отвод
+duct, въздуховод, канал
+fitting, adapter, adaptor, connector, reducer, фитинг, адаптер, преходник, нипел
+flange, фланец
+gasket, seal, sealing, oring, o ring, гарнитура, уплътнение, семеринг
+plug, stopper, тапа, пробка
+brake, спирачка, спирачен, тормоз
+brake disc, brake rotor, спирачен диск
+disc, disk, rotor, диск
+drum, барабан
+pad, накладка
+caliper, апарат, спирачен апарат, шублер
+suspension, окачване, подвеска
+shock, shock absorber, damper, амортисьор, амортизатор
+coilover, койловър
+spring, пружина
+wheel, колело, джанта
+rim, джанта
+tire, tyre, гума
+hub, главина, ступица
+knuckle, upright, шенкел, кулак
+wishbone, control arm, носач
+arm, lever, рамо, лост, рычаг
+steering, кормилен, кормилна уредба, кормило, рулевой
+steering wheel, волан, кормило, руль
+steering rack, кормилна рейка, рулевая рейка
+joint, шарнир, връзка
+ball joint, шарнир, шарнирен болт
+hinge, панта, шарнир
+universal joint, cardan, propshaft, driveshaft, кардан, карданен вал
+differential, diff, диференциал
+fork, вилка
+handlebar, кормило, дръжка
+handle, grip, дръжка, ръкохватка, ручка
+knob, копче, топка
+button, switch, keypad, бутон, копче, ключ, превключвател
+pedal, педал
+footrest, footpeg, степенка
+gearshift, gear shift, gear lever, gear knob, gearknob, shifter, скоростен лост, скорости, топка за скоростен лост
+seat, седалка
+door, врата
+window, прозорец
+glass, стъкло
+mirror, огледало
+bumper, броня
+fender, mudguard, wing panel, калник
+hood, bonnet, капак, преден капак
+trunk, boot, багажник
+splitter, lip, сплитер
+spoiler, спойлер
+diffuser, дифузьор
+grille, grill, решетка
+mesh, решетка, мрежа
+trim, лайсна, кант
+panel, панел
+dashboard, dash, арматурно табло, табло
+gauge, instrument cluster, meter, уред, прибор, измервателен уред
+display, screen, monitor, lcd, дисплей, екран
+headlight, headlamp, фар
+lamp, light, лампа, светлина, осветление
+car, automobile, vehicle, кола, автомобил
+motorcycle, motorbike, bike, мотоциклет, мотор
+bicycle, велосипед
+truck, камион
+trailer, ремарке
+boat, ship, hull, лодка, кораб, корпус
+airplane, aeroplane, aircraft, plane, vtol, самолет, летателен апарат
+drone, quadcopter, uav, multicopter, дрон
+helicopter, хеликоптер
+wing, крило, крыло
+airfoil, aerofoil, профил, аеродинамичен профил
+fuselage, фюзелаж
+tail, опашка
+rudder, кормило, рул
+aileron, елерон
+elevator, асансьор, височинно кормило
+landing gear, колесник
+bracket, holder, mount, mounting, support, bracing, планка, стойка, държач, скоба, конзола, опора, кронштейн
+clamp, clamping, скоба, стяга, хомут
+hook, кука
+stand, base, foot, стойка, основа, поставка
+leg, крак
+frame, chassis, рамка, рама, шаси
+housing, enclosure, casing, case, корпус, кутия, кожух
+box, container, crate, кутия
+shell, обвивка, черупка
+cover, lid, cap, капак, капачка, крышка
+body, тяло, корпус
+plate, sheet, slab, плоча, планка, лист, пластина
+bar, rod, beam, прът, греда, шина, пръчка
+profile, extrusion, профил
+rail, релса, водач
+linear guide, linear rail, линеен водач, линеен лагер, линейна релса
+slider, carriage, плъзгач, каретка
+ring, пръстен, кольцо
+ball, sphere, spherical, топка, сфера
+cone, конус
+cube, куб
+octagon, octagonal, осмоъгълник, осмоъгълен
+hexagon, hexagonal, hex, шестоъгълник, шестоъгълен, шестостенен
+square, квадрат, квадратен
+round, circular, кръгъл
+hollow, кух
+flat, плосък
+long, дълъг
+short, къс
+small, малък, мини, mini
+large, big, голям
+low, нисък
+high, tall, висок
+wide, широк
+narrow, тесен
+thin, тънък
+thick, дебел
+left, ляв, левый
+right, десен, правый
+front, преден, передний
+rear, back, заден, задний
+top, upper, горен, верхний
+bottom, lower, долен, нижний
+middle, center, centre, central, среден, централен, център
+inner, inside, internal, вътрешен
+outer, outside, external, външен
+hole, bore, opening, отвор, дупка, отверстие
+slot, канал, шлиц, прорез
+groove, канал, жлеб
+spline, шлиц, шлицов вал
+tooth, teeth, toothed, зъб, зъбен, назъбен
+rib, ribbed, ребро, оребрен
+spoke, спица
+chamfer, фаска
+fillet, закръгление
+countersunk, countersink, csk, конусен, зенкован
+socket, гнездо, вложка
+cap screw, capscrew, шестограмен винт, имбус
+insert, вложка, втулка
+grommet, гумен пръстен, гумена втулка
+bracelet, гривна
+rubber, гумен, гума, каучук
+steel, стомана, стоманен, сталь
+aluminium, aluminum, alu, алуминий, алуминиев
+brass, месинг
+copper, мед
+plastic, пластмаса, пластмасов
+wood, wooden, дърво, дървен
+carbon, карбон, карбонов
+sheet metal, ламарина
+drawing, blueprint, чертеж
+sketch, скица
+outline, contour, контур
+template, шаблон
+pattern, шарка
+engraving, engraved, гравиране, гравюра
+logo, badge, emblem, лого, емблема
+letter, буква
+text, надпис, текст
+ornament, decoration, орнамент, украса
+brochure, datasheet, catalog, catalogue, leaflet, брошура, каталог
+manual, instructions, инструкция, ръководство
+offer, quote, quotation, оферта
+invoice, фактура
+assembly, assy, сглобка, сборка
+part, component, част, детайл, деталь
+prototype, test, прототип, тест, проба
+final, финал, окончателен
+version, версия
+old, стар
+new, нов
+copy, копие
+scan, scanned, сканиране, скан
+solar, photovoltaic, pv, слънчев, соларен, фотоволтаичен
+battery, accumulator, батерия, акумулатор
+cable, wire, кабел, жица, проводник
+wiring harness, wiring loom, кабелен сноп
+antenna, антена
+camera, cam, камера
+sensor, probe, датчик, сензор, сонда
+speaker, loudspeaker, subwoofer, sub, woofer, говорител, високоговорител, субуфер, бас колона, тонколона
+amplifier, amp, усилвател
+microphone, микрофон
+circuit board, pcb, платка, печатна платка
+controller, контролер
+charger, зарядно
+electric, electrical, електрически
+servo, серво
+stepper, stepper motor, стъпков мотор
+tool, инструмент
+jig, fixture, приспособление, кондуктор, фикстура
+mold, mould, die, матрица, форма, калъп
+drill, свредло, бормашина
+wrench, spanner, гаечен ключ, ключ
+screwdriver, отвертка
+hammer, чук
+knife, blade, нож, острие
+cutter, milling, фреза, фрезован
+lathe, turning, струг, струговане
+weld, welded, welding, weldment, заварка, заваръчен, заварен
+laser, лазер, лазерен
+print, printed, printing, печат, отпечатан
+printer, принтер
+extruder, екструдер
+extractor, puller, скоба, екстрактор
+lever, лост
+crane, кран
+tap, faucet, кран, смесител
+ladder, стълба
+table, desk, маса
+chair, стол
+shelf, рафт
+drawer, чекмедже
+furniture, мебел, мебели
+lock, latch, ключалка, заключване
+bottle, бутилка
+cup, mug, чаша
+toy, играчка
+wall, стена
+roof, покрив
+house, building, къща, сграда

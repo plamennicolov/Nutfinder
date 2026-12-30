@@ -1,0 +1,11 @@
+[package]
+name = "opennurbs"
+version = "0.0.0" # not used
+description = "Compiles openNURBS. A crate of its own, so that it is compiled only once"
+license = "Apache-2.0"
+edition = "2021"
+publish = false
+links = "opennurbs"
+
+[build-dependencies]
+cc = { version = "1", features = ["parallel"] }

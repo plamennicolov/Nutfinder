@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nutfinder</title>
+  <link rel="icon" href="nut.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="boot.js"></script>
+</head>
+<body class="starting">
+  <header data-tauri-drag-region>
+    <button id="home" type="button" title="Show all files"><b><img src="nut.png" alt="">Nutfinder</b></button>
+    <form id="search" role="search" autocomplete="off">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM12.5 12.5L17 17"/></svg>
+      <div id="labels" role="group" aria-label="Conditions"></div>
+      <input id="q" type="text" maxlength="300" placeholder="Describe a part, or type part of its name" aria-label="Search" title="Shortcut: /" spellcheck="false">
+      <button id="clear" type="button" aria-label="Clear the search" title="Clear the search (Esc)" hidden>×</button>
+      <div id="hints" hidden><p>Try one of these</p></div>
+    </form>
+    <button id="status" type="button" data-state="busy"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle id="ring" cx="10" cy="10" r="7" pathLength="100"/></svg><span id="status-text" role="status">Starting</span></button>
+    <button id="open-settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+    <div id="window" hidden>
+      <button id="w-small" type="button" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10"/></svg></button>
+      <button id="w-large" type="button" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="one" d="M1.5 1.5h9v9h-9z"/><path class="two" d="M1.5 3.5h7v7h-7zM3.5 3.5v-2h7v7h-2"/></svg></button>
+      <button id="w-close" type="button" aria-label="Close the window" title="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+    </div>
+    <div class="bar" aria-hidden="true"></div>
+  </header>
+
+  <div id="body">
+    <nav id="side" aria-label="Folders and file types">
+      <button id="hide" type="button" title="Hide the sidebar (Ctrl B)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5l-5 5 5 5M15 5l-5 5 5 5"/></svg>Hide</button>
+      <section data-fold="folders"><h2><button type="button" aria-expanded="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg><span>Folders</span><span class="chosen"></span></button></h2><div class="rows"><div id="folders"></div></div></section>
+      <section data-fold="types"><h2><button type="button" aria-expanded="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg><span>File types</span><span class="chosen"></span></button></h2><div class="rows"><div id="types"></div></div></section>
+    </nav>
+    <div id="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="side" aria-label="Width of the sidebar" aria-valuemin="160" aria-valuemax="480" title="Drag to change the width. Double click for the usual width."></div>
+    <main tabindex="-1">
+      <div id="top">
+        <button id="filters" type="button" title="Show the sidebar (Ctrl B)" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3zM8 4v12"/></svg>Folders and types</button>
+        <h1 id="title"></h1>
+        <p id="summary" aria-live="polite"></p>
+        <div id="sort" class="seg" role="group" aria-label="Order"><button type="button" value="modified">Newest</button><button type="button" value="name">Name</button><button type="button" value="size">Largest</button></div>
+        <label id="scale" title="Size of the thumbnails"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h3v3H3zM8.5 3h3v3h-3zM14 3h3v3h-3zM3 8.5h3v3H3zM8.5 8.5h3v3h-3zM14 8.5h3v3h-3zM3 14h3v3H3zM8.5 14h3v3h-3zM14 14h3v3h-3z"/></svg><input id="tile-size" type="range" min="0" max="3" step="1" aria-label="Size of the thumbnails"></label>
+      </div>
+      <div id="grid"></div>
+      <div id="end"></div>
+    </main>
+  </div>
+
+  <dialog id="preview" aria-labelledby="p-name">
+    <div class="stage">
+      <div id="p-part">
+        <canvas id="p-canvas" hidden></canvas>
+        <div id="p-sheet" hidden></div>
+        <img id="p-still" alt="" crossorigin="anonymous" hidden>
+      </div>
+      <div id="p-note" hidden><span role="status"></span><progress id="p-share" aria-label="Download" hidden></progress></div>
+      <button id="p-home" type="button" aria-label="Default view" title="Default view (Home)" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5l7-6 7 6M5 8.5V16h3.5v-4h3v4H15V8.5"/></svg></button>
+      <div id="p-spins" role="group" aria-label="Turning" hidden>
+        <button id="p-spin" type="button" aria-pressed="false" aria-label="Turn the part steadily"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5v4M10 14.5v4M14.2 6.2c2.300.7 3.800 2 3.800 3.500 0 2.300-3.600 4.100-8 4.100S2 12 2 9.700s3-3.800 6.500-4.100M6.400 3.300l2.300 2.300-2.300 2.300"/></svg></button>
+        <input id="p-spin-speed" type="range" min="0" max="7" step="1" aria-label="Speed of the turning" disabled>
+        <output id="p-spin-time" for="p-spin-speed"></output>
+      </div>
+      <div id="p-cube" role="group" aria-label="Drag to turn the part, click a side to turn there" hidden><div></div></div>
+      <button id="p-prev" class="round" type="button" aria-label="Previous file" title="Previous file (←)">‹</button>
+      <button id="p-next" class="round" type="button" aria-label="Next file" title="Next file (→)">›</button>
+      <div id="p-pages" class="tools" hidden>
+        <div class="seg" role="group" aria-label="Zoom">
+          <button type="button" data-zoom="0" title="Shortcut: F">Whole page</button>
+          <button type="button" data-zoom="0.67" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" data-zoom="1.5" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+        <div class="seg">
+          <button id="p-rotate" type="button" aria-label="Turn left by 90°" title="Turn left by 90° (R). The app remembers it for this file."><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M4.5 8.5a6 6 0 1 1-.4 3.4M4.2 4.2v4.4h4.4"/></svg></button>
+        </div>
+        <div id="p-turn" class="seg" role="group" aria-label="Page">
+          <button type="button" data-turn="-1" aria-label="Previous page" title="Previous page (Page Up)">‹</button>
+          <span id="p-page"></span>
+          <button type="button" data-turn="1" aria-label="Next page" title="Next page (Page Down)">›</button>
+        </div>
+      </div>
+      <div id="p-tools" class="tools" hidden>
+        <div class="seg" role="group" aria-label="Style">
+          <button type="button" data-style="solid" aria-pressed="false" aria-label="Solid" title="Solid"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l7 4-7 4-7-4z" opacity=".35"/><path d="M3 6l7 4v8l-7-4z" opacity=".6"/><path d="M17 6l-7 4v8l7-4z" opacity=".85"/></svg></button>
+          <button type="button" data-style="edges" aria-pressed="false" aria-label="Solid with edges" title="Solid with edges"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l7 4-7 4-7-4z" opacity=".12"/><path d="M3 6l7 4v8l-7-4z" opacity=".25"/><path d="M17 6l-7 4v8l7-4z" opacity=".38"/><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg></button>
+          <button type="button" data-style="hidden" aria-pressed="false" aria-label="Solid with edges, hidden ones paler" title="Solid with edges, hidden ones paler"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l7 4-7 4-7-4z" opacity=".12"/><path d="M3 6l7 4v8l-7-4z" opacity=".25"/><path d="M17 6l-7 4v8l7-4z" opacity=".38"/><path class="line" d="M10 2v8M3 14l7-4 7 4" opacity=".4"/><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg></button>
+          <button type="button" data-style="wire-visible" aria-pressed="false" aria-label="Wireframe, only visible edges" title="Wireframe, only visible edges"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg></button>
+          <button type="button" data-style="wire-hidden" aria-pressed="false" aria-label="Wireframe, hidden edges paler" title="Wireframe, hidden edges paler"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M10 2v8M3 14l7-4 7 4" opacity=".4"/><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg></button>
+          <button type="button" data-style="wire-all" aria-pressed="false" aria-label="Wireframe, all edges" title="Wireframe, all edges"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M10 2v8M3 14l7-4 7 4"/><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg></button>
+        </div>
+        <div id="p-cuts" class="seg" role="group" aria-label="Section cut">
+          <span>Cut</span>
+          <button type="button" data-cut="x" aria-pressed="false">X</button>
+          <button type="button" data-cut="y" aria-pressed="false">Y</button>
+          <button type="button" data-cut="z" aria-pressed="false">Z</button>
+          <input id="p-cut" type="range" min="0" max="100" value="50" aria-label="Position of the cut" disabled>
+        </div>
+        <div class="seg">
+          <button id="p-parallel" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line in-perspective" d="M2 3h16L13 9H7zM2 3v14h16V3M2 17l5-3h6l5 3M7 9v5M13 9v5"/><path class="line in-parallel" d="M2 7h11v11H2zM2 7l5-5h11v11l-5 5M13 7l5-5"/></svg></button>
+          <button id="p-fit" type="button" title="Show the whole part without turning it (F)">Fit</button>
+        </div>
+      </div>
+    </div>
+    <aside id="p-side">
+      <h2 id="p-name"></h2>
+      <p id="p-path" class="path"></p>
+      <button id="p-gallery" class="btn primary" type="button" hidden>Open in Nutfinder</button>
+      <button id="p-app" class="btn primary" type="button">Open in its program</button>
+      <div class="two"><button id="p-folder" class="btn" type="button">Show in folder</button><button id="p-copy" class="btn" type="button">Copy path</button><button id="p-delete" class="btn" type="button" aria-label="Delete" title="Move this file to the Recycle Bin (Delete)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.3 8.5v5M11.7 8.5v5"/></svg></button></div>
+      <div id="p-measures" class="measures" hidden></div>
+      <dl id="p-facts"></dl>
+      <p id="p-unit" class="hint" hidden></p>
+      <section id="p-alike" aria-labelledby="p-alike-title" hidden>
+        <h3 id="p-alike-title">Similar files <button id="p-similar" class="link" type="button">Show all</button></h3>
+        <div id="p-like" class="like"></div>
+      </section>
+      <section id="p-notes" aria-labelledby="n-title">
+        <h3 id="n-title">Notes <span id="n-state" class="hint" role="status"></span></h3>
+        <select id="n-lost" aria-label="Use the notes of a file that is gone" hidden></select>
+        <div id="n-fields"></div>
+        <datalist id="n-names"></datalist>
+        <button id="n-add" class="link" type="button">Add a field</button>
+        <textarea id="n-text" rows="3" maxlength="20000" placeholder="Anything worth remembering. The search finds it too." aria-label="Notes"></textarea>
+      </section>
+      <p id="p-keys" class="hint"></p>
+    </aside>
+    <button id="p-fold" type="button" aria-controls="p-side" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3zM12 4v12"/></svg><span></span></button>
+    <button id="p-close" class="round close" type="button" aria-label="Close" title="Close (Esc)">×</button>
+  </dialog>
+
+  <dialog id="choose" aria-labelledby="c-title">
+    <form method="dialog">
+      <h2 id="c-title">How should the search work?</h2>
+      <p class="hint">Everything runs on this computer. You can change this later in Settings.</p>
+      <div id="c-models" class="card options" role="radiogroup" aria-labelledby="c-title"></div>
+      <button id="c-done" class="btn primary" type="submit" autofocus>Continue</button>
+    </form>
+  </dialog>
+
+  <dialog id="ask" aria-labelledby="a-title" aria-describedby="a-lines">
+    <form method="dialog">
+      <div id="a-picture" hidden></div>
+      <div id="a-words"><h2 id="a-title"></h2><div id="a-lines"></div></div>
+      <div id="a-answers"><button id="a-no" class="btn" type="button">Cancel</button><button id="a-yes" class="btn" type="button"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="s-title">
+    <section id="s-list" class="page">
+      <h2 id="s-title">Settings</h2>
+      <div id="s-problem" class="card" role="status" hidden><div class="row"><div><b id="s-problem-title"></b><span id="s-problem-hint" class="hint"></span></div><button id="s-problem-again" class="btn" type="button">Try again</button></div></div>
+      <button id="s-tab-look" class="entry" type="button" data-section="look"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 100 15zM10 2.5a7.5 7.5 0 010 15"/></svg><span>Appearance</span><span id="s-now-look" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-view" class="entry" type="button" data-section="view"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.700v7.600L10 17.5l-6.5-3.700V6.200zM3.500 6.200L10 10l6.5-3.800M10 10v7.500"/></svg><span>3D view</span><span class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-folders" class="entry" type="button" data-section="folders"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h6l2 2h8v9H2z"/></svg><span>CAD folders</span><span id="s-now-folders" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-mouse" class="entry" type="button" data-section="mouse"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h12M6 16v-3h8v3M7 13V7a3 3 0 016 0v6"/></svg><span>3D mouse</span><span id="s-now-mouse" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-programs" class="entry" type="button" data-section="programs"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3H4v13h12V9M12 3h5v5M17 3l-7 7"/></svg><span>Programs</span><span id="s-now-programs" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-windows" class="entry" type="button" data-section="windows" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6.5L15 6v11.5H5zM11.5 2.5V6H15M8 13.5l4-4M8.8 9.5H12v3.2"/></svg><span>Opening files</span><span id="s-now-windows" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-space" class="entry" type="button" data-section="space"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5c0-3 14-3 14 0v10c0 3-14 3-14 0zM3 5c0 3 14 3 14 0M3 10c0 3 14 3 14 0"/></svg><span>Storage</span><span id="s-now-space" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-search" class="entry" type="button" data-section="search"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM12.5 12.5L17 17"/></svg><span>Search</span><span id="s-now-search" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+      <button id="s-tab-updates" class="entry" type="button" data-section="updates"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6 8.5l4 4 4-4M3 16.5h14"/></svg><span>Updates</span><span id="s-now-updates" class="now"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button>
+    </section>
+    <section id="s-in-look" class="page" aria-labelledby="s-title-look" data-section="look" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-look">Appearance</h2></div>
+        <div class="card">
+          <div class="row"><div id="s-theme" class="themes" role="group" aria-label="Theme"><button type="button" value="auto"><i></i>Like Windows</button><button type="button" value="light"><i></i>Light</button><button type="button" value="dark"><i></i>Dark</button></div></div>
+          <div class="row"><div><b>Accent colour</b><span class="hint">Title bar, buttons and what is selected</span></div><div id="s-accent" class="swatches" role="group" aria-label="Accent colour"><label title="Your own colour"><input id="s-own" type="color" aria-label="Your own colour"></label></div></div>
+          <div class="row" hidden><div><b>Window background</b><span class="hint">Mica takes a little of the colours of your wallpaper</span></div><div id="s-backdrop" class="seg" role="group" aria-label="Window background"><button type="button" value="mica">Mica</button><button type="button" value="solid">Solid</button></div></div>
+          <div class="row" hidden><div><b>Mica shading behind thumbnails</b><span class="hint">Also behind an open file</span></div><input id="s-shaded" type="checkbox" class="switch" role="switch" aria-label="Mica shading behind thumbnails"></div>
+          <div class="row"><div><b>Interface size</b><span class="hint">Text and buttons in the whole app</span></div><div id="s-scale" class="seg" role="group" aria-label="Interface size"><button type="button" value="90">90%</button><button type="button" value="100">100%</button><button type="button" value="125">125%</button><button type="button" value="150">150%</button><button type="button" value="175">175%</button><button type="button" value="200">200%</button></div></div>
+        </div>
+        <h4 id="s-thumbs-title">Thumbnails of 3D files</h4>
+        <div id="s-thumbs" class="choices" role="group" aria-labelledby="s-thumbs-title"><button type="button" value="edges"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l7 4-7 4-7-4z" opacity=".12"/><path d="M3 6l7 4v8l-7-4z" opacity=".25"/><path d="M17 6l-7 4v8l7-4z" opacity=".38"/><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg>With outlines</button><button type="button" value="solid"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l7 4-7 4-7-4z" opacity=".35"/><path d="M3 6l7 4v8l-7-4z" opacity=".6"/><path d="M17 6l-7 4v8l7-4z" opacity=".85"/></svg>Shaded only</button><button type="button" value="wire-visible"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg>Wireframe, visible edges</button><button type="button" value="wire-hidden"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M10 2v8M3 14l7-4 7 4" opacity=".4"/><path class="line" d="M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8"/></svg>Wireframe, hidden edges paler</button></div>
+        <div class="card">
+          <div class="row"><div><b>Turn parts under the pointer</b><span class="hint">In the list. Very large files stay still.</span></div><input id="s-turning" type="checkbox" class="switch" role="switch" aria-label="Turn parts under the pointer"></div>
+        </div>
+    </section>
+    <section id="s-in-view" class="page" aria-labelledby="s-title-view" data-section="view" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-view">3D view</h2></div>
+        <p class="hint">An open model shows each change at once.</p>
+        <div class="card">
+          <div class="row"><div><b>Turning a model</b><span class="hint">A turntable keeps it upright</span></div><div id="s-orbit" class="seg" role="group" aria-label="Turning a model"><button type="button" value="free">Free orbit</button><button type="button" value="turntable">Turntable</button></div></div>
+          <div class="row"><div><b>Opening animation</b><span class="hint">Measures a part while it loads, then builds it from the bottom</span></div><input id="s-opening" type="checkbox" class="switch" role="switch" aria-label="Opening animation"></div>
+        </div>
+        <div class="card">
+          <div class="row"><div><b>Ambient occlusion</b><span class="hint">Soft shadows in corners, holes and gaps of solid models</span></div><input id="s-shadows" type="checkbox" class="switch" role="switch" aria-label="Ambient occlusion"></div>
+          <div class="rows"><div>
+            <div class="row"><div>Strength</div><div class="slider"><input id="s-shadows-strength" type="range" min="25" max="200" step="25" aria-label="Strength of the ambient occlusion"><output for="s-shadows-strength"></output></div></div>
+          </div></div>
+        </div>
+        <div class="card">
+          <div class="row"><div><b>Light outline</b><span class="hint">Around solid models with edges, in dark mode</span></div><input id="s-rim" type="checkbox" class="switch" role="switch" aria-label="Light outline in dark mode"></div>
+          <div class="rows"><div>
+            <div class="row"><div>Thickness</div><div class="slider"><input id="s-rim-width" type="range" min="25" max="200" step="25" aria-label="Thickness of the light outline"><output for="s-rim-width"></output></div></div>
+            <div class="row"><div>Detail<span class="hint">Lines in small openings</span></div><div class="slider"><input id="s-rim-detail" type="range" min="0" max="100" step="10" aria-label="Detail of the light outline"><output for="s-rim-detail"></output></div></div>
+          </div></div>
+        </div>
+    </section>
+    <section id="s-in-folders" class="page" aria-labelledby="s-title-folders" data-section="folders" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-folders">CAD folders</h2></div>
+        <p class="hint">The files here, including subfolders, are never changed. They are deleted only when you choose Delete for one of them. A lock prevents that for a folder and everything in it.</p>
+        <ul id="s-dirs" class="card"></ul>
+        <button id="s-add" class="btn primary" type="button">Add folder</button>
+        <h4>Changes in the folders</h4>
+        <div class="card">
+          <div class="row"><div><b>Last checked</b><span class="hint"><span id="s-last"></span></span></div><button id="s-rescan" class="btn" type="button">Check now</button></div>
+        </div>
+        <h4>Long PDF files</h4>
+        <div class="card">
+          <div class="row"><div><b>Leave out PDFs with many pages</b><span class="hint">Books and manuals stay out of the gallery and the search. The files themselves stay as they are.</span></div><div class="amount"><span>Over</span><input id="s-pages" type="number" min="1" max="1000000" step="1" aria-label="Most pages of a PDF file"><span>pages</span><input id="s-pages-on" type="checkbox" class="switch" role="switch" aria-label="Leave out PDFs with many pages"></div></div>
+          <details id="s-long-box" hidden><summary id="s-long-title" class="row"></summary><ul id="s-long" class="lines"></ul></details>
+        </div>
+        <details id="s-failed-box" class="card" hidden><summary id="s-failed-title" class="row"></summary><ul id="s-failed" class="lines"></ul></details>
+    </section>
+    <section id="s-in-mouse" class="page" aria-labelledby="s-title-mouse" data-section="mouse" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-mouse">3D mouse</h2></div>
+        <p class="hint">How fast the model follows your 3D mouse in the preview.</p>
+        <div class="card">
+          <div class="row"><div><b id="s-mouse"></b><span id="s-mouse-hint" class="hint"></span></div></div>
+          <div class="row"><div><b>Moving and zooming</b></div><div class="slider"><input id="s-move" type="range" min="25" max="400" step="25" aria-label="Speed of moving and zooming"><output for="s-move"></output></div></div>
+          <div class="row"><div><b>Turning</b></div><div class="slider"><input id="s-turn" type="range" min="25" max="400" step="25" aria-label="Speed of turning"><output for="s-turn"></output></div></div>
+        </div>
+    </section>
+    <section id="s-in-programs" class="page" aria-labelledby="s-title-programs" data-section="programs" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-programs">Programs</h2></div>
+        <p class="hint">Which program opens a file when you click “Open in …” beside it or in its menu.</p>
+        <div id="s-programs" class="card"></div>
+        <p class="hint">“As in Windows” means the program that a double click in Explorer starts. This changes nothing in Windows.</p>
+    </section>
+    <section id="s-in-windows" class="page" aria-labelledby="s-title-windows" data-section="windows" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-windows">Opening files</h2></div>
+        <p class="hint">Open CAD files from Explorer in a small window of Nutfinder, without the gallery. The files are only read.</p>
+        <h4>1. Offer Nutfinder for these files</h4>
+        <p class="hint">It then appears under “Open with”.</p>
+        <div id="s-types" class="card"></div>
+        <h4>2. Make it the usual program</h4>
+        <div class="card">
+          <div class="row"><div><b>Open these files with a double click</b><span class="hint">Windows asks you to choose this yourself, for each file type. You can change it there at any time.</span></div><button id="s-usual" class="btn" type="button">Choose in Windows</button></div>
+        </div>
+        <h4>3. Show the model as the icon</h4>
+        <div class="card">
+          <div class="row"><div><b>Icons with the model</b><span class="hint">For files that open with Nutfinder and are in the gallery. Others get Nutfinder’s icon. The pictures lie in the app’s own folder; nothing is written to your files or next to them. 1,000 files take about 60 MB.</span></div><input id="s-icons" type="checkbox" class="switch" role="switch" aria-label="Icons with the model"></div>
+        </div>
+    </section>
+    <section id="s-in-space" class="page" aria-labelledby="s-title-space" data-section="space" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-space">Storage</h2></div>
+        <p class="hint">The index keeps a ready-made 3D copy of files that take time to prepare, so that they open at once. Your CAD files are never changed.</p>
+        <h4>3D copies</h4>
+        <div id="s-copies" class="card options" role="radiogroup" aria-label="How 3D copies are kept">
+          <label class="row"><input type="radio" name="copies" value="plain"><span><b>Compressed</b><span class="hint">Exact copies.</span></span><output></output></label>
+          <label class="row"><input type="radio" name="copies" value="compact"><span><b>Compact</b><span class="hint">Positions rounded to 1/65,000 of the part’s size. Only the preview uses them.</span></span><output></output></label>
+          <label class="row"><input type="radio" name="copies" value="none"><span><b>No copies</b><span class="hint">Each file is prepared when you open it, which takes from under a second to several seconds.</span></span><output></output></label>
+        </div>
+        <div class="card">
+          <div class="row"><div><b>Use at most</b><span class="hint">For all 3D copies together</span></div><select id="s-limit" aria-label="Most space for 3D copies"><option value="0.5">500 MB</option><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option><option value="">No limit</option></select></div>
+        </div>
+        <p id="s-copies-note" class="hint" aria-live="polite"></p>
+        <h4>Index</h4>
+        <div class="card">
+          <div class="row"><div><b>Space used</b><span class="hint">Thumbnails, search data and 3D copies</span></div><span id="s-used"></span></div>
+          <div class="row"><div><b>Kept in</b><span id="s-place" class="hint path"></span></div></div>
+        </div>
+        <h4>Notes</h4>
+        <div class="card">
+          <div class="row"><div><b id="s-notes"></b><span class="hint">Kept apart from the index, with a backup for each day they changed: <span id="s-notes-place" class="path"></span></span></div></div>
+        </div>
+    </section>
+    <section id="s-in-search" class="page" aria-labelledby="s-title-search" data-section="search" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-search">Search</h2></div>
+        <p class="hint">Everything runs on this computer. Nothing is sent anywhere.</p>
+        <div id="s-models" class="card options" role="radiogroup" aria-label="How to search"></div>
+        <div id="s-model-state" class="card"><div class="row"><div><b id="s-model-text" role="status"></b><span id="s-model-hint" class="hint"></span><progress id="s-model-share" aria-label="Download" hidden></progress></div><button id="s-model-again" class="btn" type="button" hidden>Try again</button></div></div>
+        <div id="s-spare" class="card"></div>
+        <h4>Conditions in a search</h4>
+        <p class="hint">Write sizes, dates, file types and numbers of parts next to your words: <i>bracket under 100 mm</i>, <i>stl from last month</i>, <i>more than 20 parts</i>, <i>скоба под 10 см</i>. Put words in quotation marks to search for them as they are.</p>
+    </section>
+    <section id="s-in-updates" class="page" aria-labelledby="s-title-updates" data-section="updates" hidden>
+      <div class="head"><button class="back" type="button" aria-label="Back to all settings" title="Back (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5l5 5-5 5"/></svg></button><h2 id="s-title-updates">Updates</h2></div>
+        <p class="hint">New versions come from the releases of the app’s GitHub repository. The app checks every download before it uses it.</p>
+        <div class="card">
+          <div class="row"><div><b id="s-version"></b><span id="s-update-note" class="hint" aria-live="polite"></span></div><button id="s-check" class="btn" type="button">Check for updates</button></div>
+          <div class="row"><div><b>Install updates automatically</b><span class="hint">Downloaded in the background, installed at the next start of the app</span></div><input id="s-auto" type="checkbox" class="switch" role="switch" aria-label="Install updates automatically"></div>
+        </div>
+        <div id="s-new" class="card" hidden>
+          <div class="row"><div><b id="s-new-title"></b><span id="s-new-size" class="hint"></span><progress id="s-new-share" aria-label="Download" hidden></progress></div><button id="s-install" class="btn primary" type="button">Install and restart</button></div>
+          <div id="s-news" class="news"></div>
+        </div>
+    </section>
+    <button id="s-close" class="round close" type="button" aria-label="Close the settings" title="Close (Esc)">×</button>
+  </dialog>
+
+  <div id="menu" role="menu" hidden></div>
+  <!-- Under blurred glass there must be no hole: where the page is see-through, this lays a sheet of paper under it, or what is behind would show through sharp -->
+  <svg id="paper-filter" width="0" height="0" aria-hidden="true"><filter id="paper" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feFlood result="sheet"/><feMerge><feMergeNode in="sheet"/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>
+  <canvas id="startup" role="img" aria-label="Nutfinder is starting"></canvas>
+  <div id="toast" role="status" hidden></div>
+  <script type="module" src="startup.js"></script>
+  <script type="module" src="start.js"></script>
+</body>
+</html>

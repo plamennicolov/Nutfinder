@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The windows of the gallery and of single files: choose a CAD folder, light or dark, size of the interface, and the title bar, which is part of the page",
+  "windows": [
+    "main",
+    "view-*"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-theme",
+    "core:window:allow-destroy",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-start-dragging",
+    "core:webview:allow-set-webview-zoom",
+    "dialog:allow-open"
+  ]
+}

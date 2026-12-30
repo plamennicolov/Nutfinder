@@ -1,0 +1,22 @@
+[package]
+name = "nutfinder-explorer"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Shows Nutfinder's pictures of CAD files as icons in Explorer"
+
+[lib]
+crate-type = ["cdylib", "rlib"] # rlib for the example
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.62"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

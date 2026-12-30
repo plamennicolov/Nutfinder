@@ -1,0 +1,15 @@
+# What the app writes when it runs from this folder
+/config.json
+/notes.json
+/notes-backup/
+/data/
+/index/
+/update/
+*.log
+
+# What is built or installed
+/build/
+/dist/
+/app/src-tauri/gen/
+node_modules/
+target/

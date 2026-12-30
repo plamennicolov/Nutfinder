@@ -1,0 +1,15 @@
+{
+  "name": "nutfinder",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "vendor": "esbuild vendor-three.js --bundle --minify --format=esm --legal-comments=eof --outfile=src/vendor/three.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25",
+    "three": "^0.188.0"
+  }
+}
