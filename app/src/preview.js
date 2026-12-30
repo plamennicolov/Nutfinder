@@ -1,9 +1,10 @@
 /* An open file: the 3D view on the left, facts and actions on the right. It covers the list, but not the title bar. */
 import { isWire, modelUrl, query, request, tauri, thumbUrl } from "./api.js";
+import { convert } from "./convert.js";
 import * as cube from "./cube.js";
 import * as fingers from "./fingers.js";
 import * as glide from "./glide.js";
-import { bytes, count, date, fetchText, number, showShare, stem, turnedPages, volume } from "./format.js";
+import { bytes, count, date, fetchText, isConvertible, number, showShare, stem, turnedPages, volume } from "./format.js";
 import * as menu from "./menu.js";
 import * as notes from "./notes.js";
 import * as opening from "./opening.js";
@@ -40,6 +41,7 @@ export function setup(h) {
   $("p-folder").onclick = () => menu.openWith(current, "folder");
   $("p-app").onclick = () => menu.openWith(current, "app");
   $("p-copy").onclick = () => menu.copyPath(current);
+  $("p-convert").onclick = () => convert(current);
   $("p-delete").hidden = Boolean(h.alone);
   $("p-delete").onclick = () => host.remove(current);
   $("p-home").onclick = home;
@@ -459,6 +461,7 @@ export async function show(file, { fetched = false, by = 0, isQuick = false } = 
   dialog.querySelector("aside").scrollTop = fetched ? dialog.querySelector("aside").scrollTop : 0;
   $("p-name").textContent = stem(file);
   $("p-path").textContent = file.path;
+  $("p-convert").hidden = !isConvertible(file);
   nameProgram();
   showFacts(file);
   showAlike(file);
@@ -467,6 +470,7 @@ export async function show(file, { fetched = false, by = 0, isQuick = false } = 
   $("p-unit").textContent = file.status === "long" ? `This PDF has ${count(file.facts.pages, "page")}, more than the limit in Settings. So it is not kept in the gallery.`
     : lost ? `${count(lost, "face")} of this model could not be shown.`
     : links ? missing(links, file.ext)
+    : file.facts.missing_cuts ? "Holes, cuts and welds that were made in the assembly itself are not shown here."
     : file.facts.size && !file.facts.unit && file.ext === "blend" ? "This file uses Blender’s own units. They usually stand for millimetres."
     : file.facts.size && !file.facts.unit && file.ext === "dxf" ? "This drawing does not say which unit it uses."
     : file.facts.size && !file.facts.unit ? `${file.ext.toUpperCase()} files do not store a unit. It is usually millimetres.` : "";
@@ -579,7 +583,7 @@ export async function show(file, { fetched = false, by = 0, isQuick = false } = 
 
 const closed = (program) => `${program} keeps the shape in its own closed format. This is the picture stored in the file.`;
 /* Parts of an assembly that are files of their own */
-const missing = (links, ext) => ext === "sldasm" ? `${count(links, "part")} of this assembly ${links === 1 ? "was" : "were"} not found in its folder.`
+const missing = (links, ext) => /^(sldasm|iam)$/.test(ext) ? `${count(links, "part")} of this assembly ${links === 1 ? "was" : "were"} not found, or could not be read.`
   : `${count(links, "linked part")} of this assembly ${links === 1 ? "is" : "are"} not stored in the file.${ext === "f3d" || ext === "f3z" ? " An F3Z export includes them." : ""}`;
 
 const PICTURE_ONLY = {

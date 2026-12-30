@@ -29,7 +29,7 @@ struct Raw {
 extern "C" {
     fn nf_take_output() -> isize;
     fn nf_quiet();
-    fn nf_new() -> *mut Raw;
+    fn nf_new(names: bool) -> *mut Raw;
     fn nf_free(document: *mut Raw);
     fn nf_error(document: *const Raw) -> *const c_char;
     fn nf_step(document: *mut Raw, data: *const u8, size: usize) -> bool;
@@ -38,8 +38,12 @@ extern "C" {
     fn nf_part(document: *mut Raw, data: *const u8, size: usize) -> i64;
     fn nf_component(document: *mut Raw, part: i64, matrix: *const f64) -> bool;
     fn nf_keep(document: *mut Raw, data: *const u8, size: usize) -> i64;
-    fn nf_place(document: *mut Raw, shape: i64, matrix: *const f64, colors: *const u8, count: usize) -> bool;
+    fn nf_place(document: *mut Raw, shape: i64, matrix: *const f64, colors: *const u8, count: usize, name: *const c_char)
+        -> bool;
     fn nf_finish(document: *mut Raw, path: *const c_char, facts: *mut Facts) -> bool;
+    fn nf_surfaces(document: *mut Raw) -> bool;
+    fn nf_measure(document: *mut Raw, out: *mut Measure) -> bool;
+    fn nf_write(document: *mut Raw, name: *const c_char, data: *mut *const u8, size: *mut usize) -> bool;
 }
 
 #[derive(Debug, Default)]
@@ -58,6 +62,43 @@ pub struct Exact {
     pub names: Vec<String>,
     /// Parts that are in other files, which were not found
     pub links: usize,
+    /// Holes, cuts or welds made in the assembly itself are missing
+    pub cuts: bool,
+}
+
+/// What tells whether two models are the same, however they are stored
+#[repr(C)]
+#[derive(Debug, Default)]
+pub struct Measure {
+    pub solids: i64,
+    /// Open ones, which belong to no solid
+    pub surfaces: i64,
+    /// Of the CAD model, in all copies of a part
+    pub faces: i64,
+    /// Solids that are not closed, or whose faces do not fit together
+    pub broken: i64,
+    /// Of the solids, in cubic millimetres
+    pub volume: f64,
+    pub area: f64,
+    pub low: [f64; 3],
+    pub high: [f64; 3],
+}
+
+impl Measure {
+    pub fn size(&self) -> [f64; 3] {
+        std::array::from_fn(|i| self.high[i] - self.low[i])
+    }
+
+    /// Whether size, place, volume, surface and number of bodies agree. Some faces are cut in two or joined on the way,
+    /// so these may differ
+    pub fn agrees(&self, other: &Self) -> bool {
+        let near = |a: f64, b: f64, share: f64| (a - b).abs() <= 1e-3 + share * a.abs().max(b.abs());
+        let longest = self.size().into_iter().fold(0.0, f64::max);
+        let corners = self.low.iter().chain(&self.high).zip(other.low.iter().chain(&other.high));
+        // A face can be cut in two when it is read again, and the area of odd ones is not exact
+        self.solids == other.solids && self.surfaces == other.surfaces && near(self.volume, other.volume, 1e-4)
+            && near(self.area, other.area, 1e-3) && corners.into_iter().all(|(a, b)| (a - b).abs() <= 1e-3 + 1e-4 * longest)
+    }
 }
 
 /// A model that is being put together. Every error is a text for the person using the app
@@ -66,10 +107,11 @@ pub struct Document(*mut Raw);
 // SAFETY of all calls below: the document was made by nf_new and lives until it is dropped; data and length belong
 // together; and the C++ side keeps no pointer after a call
 impl Document {
-    pub fn new() -> Result<Self, String> {
+    /// `names`: whether the parts keep their names, which only a STEP file needs
+    pub fn new(names: bool) -> Result<Self, String> {
         let raw = unsafe {
             nf_quiet();
-            nf_new()
+            nf_new(names)
         };
         if raw.is_null() {
             Err("OpenCASCADE could not start".into())
@@ -122,9 +164,30 @@ impl Document {
     }
 
     /// `colors`: of its faces, or one for the whole shape, or none
-    pub fn place(&mut self, shape: i64, place: Option<&Matrix>, colors: &[[u8; 3]]) -> Result<(), String> {
-        let matrix = place.map_or(std::ptr::null(), |m| m.as_ptr());
-        self.check(unsafe { nf_place(self.0, shape, matrix, colors.as_ptr().cast(), colors.len()) })
+    pub fn place(&mut self, shape: i64, place: Option<&Matrix>, colors: &[[u8; 3]], name: &str) -> Result<(), String> {
+        let (matrix, name) = (place.map_or(std::ptr::null(), |m| m.as_ptr()), c_name(name));
+        self.check(unsafe { nf_place(self.0, shape, matrix, colors.as_ptr().cast(), colors.len(), name.as_ptr()) })
+    }
+
+    /// Leave out points and edges that belong to no surface
+    pub fn only_surfaces(&mut self) -> Result<(), String> {
+        let fine = unsafe { nf_surfaces(self.0) };
+        self.check(fine)
+    }
+
+    pub fn measure(&mut self) -> Result<Measure, String> {
+        let mut out = Measure::default();
+        let fine = unsafe { nf_measure(self.0, &mut out) };
+        self.check(fine).map(|()| out)
+    }
+
+    /// The model as a STEP file. `name`: of the whole
+    pub fn write(&mut self, name: &str) -> Result<Vec<u8>, String> {
+        let (name, mut data, mut size) = (c_name(name), std::ptr::null(), 0);
+        let fine = unsafe { nf_write(self.0, name.as_ptr(), &mut data, &mut size) };
+        self.check(fine)?;
+        // nf_write left this many bytes there, and the document still exists
+        Ok(unsafe { std::slice::from_raw_parts(data, size) }.to_vec())
     }
 
     /// Make the triangles. OpenCASCADE writes them to a file: `folder` is the reader's own work folder
@@ -156,6 +219,37 @@ impl Document {
 impl Drop for Document {
     fn drop(&mut self) {
         unsafe { nf_free(self.0) }
+    }
+}
+
+/// A file as it was read, before anything is made of it
+#[derive(Default)]
+pub struct Loaded {
+    /// None if there are only triangles
+    pub document: Option<Document>,
+    /// Bodies that are only triangles, in millimetres, and the edges of each shape
+    pub meshes: (Scene, Vec<Vec<[f64; 6]>>),
+    /// Faces that could not be read
+    pub missing: i64,
+    /// Of the parts, where they were read
+    pub names: Vec<String>,
+    /// Parts that are in other files, which were not found
+    pub links: usize,
+    /// Holes, cuts or welds made in the assembly itself are missing
+    pub cuts: bool,
+}
+
+impl Loaded {
+    pub fn new(document: Document) -> Self {
+        Self { document: Some(document), ..Self::default() }
+    }
+
+    /// Triangles and edges, for the 3D view
+    pub fn finish(self, folder: &Path) -> Result<Exact, String> {
+        let solid = self.document.map(|d| d.finish(folder)).transpose()?;
+        let (scene, edges) = self.meshes;
+        let found = if scene.placed.is_empty() { solid.unwrap_or_default() } else { together(scene, &edges, solid)? };
+        Ok(Exact { missing: found.missing + self.missing, names: self.names, links: self.links, cuts: self.cuts, ..found })
     }
 }
 
@@ -191,6 +285,11 @@ pub fn take_output() -> Option<File> {
     return Some(unsafe { std::os::windows::io::FromRawHandle::from_raw_handle(real as _) });
     #[cfg(not(windows))]
     return Some(unsafe { std::os::fd::FromRawFd::from_raw_fd(real as _) });
+}
+
+/// Without the zeros, which end a text in C
+fn c_name(name: &str) -> CString {
+    CString::new(name.replace('\0', "")).unwrap_or_default()
 }
 
 fn c_path(path: &Path) -> Result<CString, String> {

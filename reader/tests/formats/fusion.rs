@@ -259,6 +259,10 @@ impl Design<'_> {
     }
 }
 
+pub fn plain() -> Vec<u8> {
+    Design::default().file()
+}
+
 /// Two designs in one file, of which "main" is the one to show. `ids`: how the file names the other one, if it says what
 /// it is there for
 fn package(other: &[u8], main: &[u8], ids: Option<[serde_json::Value; 2]>) -> Vec<u8> {

@@ -1,6 +1,7 @@
 //! The rule this app is built on: the folders with CAD files are read-only.
 //!
-//! Every write goes through `Guard::writable`, which refuses any path inside a CAD folder.
+//! Every write goes through `Guard::writable`, which refuses any path inside a CAD folder. The one exception is `save_new`,
+//! for a new file that its owner puts there. It never touches a file that exists.
 //!
 //! Only bin.rs touches a CAD file: it moves one into the Recycle Bin when the owner asks for it and confirms. It goes there
 //! only if `keeper` finds no locked folder around it. No code in the app changes, renames or moves a CAD file in another way.
@@ -240,6 +241,19 @@ impl Guard {
     }
 }
 
+/// A new file in the place that its owner chose, which may be a CAD folder. An error if there is one already
+pub fn save_new(path: &Path, data: &[u8]) -> io::Result<()> {
+    use std::io::Write;
+
+    let mut file = std::fs::File::create_new(path)?;
+    let written = file.write_all(data).and_then(|()| file.sync_all());
+    drop(file);
+    if written.is_err() {
+        let _ = std::fs::remove_file(path); // half of our own file, which did not exist before
+    }
+    written
+}
+
 #[cfg_attr(not(windows), allow(dead_code))]
 /// Windows marks files that exist only in the cloud. Opening one makes OneDrive download it
 pub fn is_marked_online(attributes: u32) -> bool {
@@ -369,6 +383,17 @@ mod tests {
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
         guard.remove(&path).unwrap();
         guard.remove(&path).unwrap();
+    }
+
+    #[test]
+    fn a_new_file_replaces_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.step");
+        save_new(&path, b"1").unwrap();
+        assert_eq!(save_new(&path, b"2").unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&path).unwrap(), b"1");
+        assert!(save_new(&dir.path().join("gone/a.step"), b"1").is_err());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]

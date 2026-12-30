@@ -1,4 +1,4 @@
-//! SolidWorks files and Inventor parts, read by the program cadmpeg next to the app.
+//! SolidWorks and Inventor files, read by the program cadmpeg next to the app.
 //!
 //! cadmpeg (https://github.com/cadmpeg/cadmpeg, Apache License 2.0) writes the exact shapes as a STEP file. It only ever
 //! gets a copy in the reader's own work folder, never the file itself.
@@ -11,7 +11,7 @@ use std::sync::Mutex;
 
 use serde_json::Value;
 
-use crate::exact::{Document, Exact, Matrix};
+use crate::exact::{Document, Loaded, Matrix};
 use crate::freecad::together;
 
 /// Files looked at when searching the parts of an assembly
@@ -19,6 +19,8 @@ const MOST_FILES: usize = 50_000;
 /// Levels of assemblies in assemblies
 const DEEPEST: usize = 20;
 const AT_ONCE: usize = 3;
+/// Folders above an assembly in which its parts are looked for by the end of their stored path
+const ABOVE: usize = 5;
 
 pub struct Cadmpeg<'a> {
     pub program: Option<&'a Path>,
@@ -26,8 +28,9 @@ pub struct Cadmpeg<'a> {
 }
 
 impl Cadmpeg<'_> {
-    /// The file that cadmpeg writes. `number` keeps copies apart that are read at the same time
-    fn run(&self, data: &[u8], ext: &str, command: &str, number: usize) -> Result<Vec<u8>, String> {
+    /// The file that cadmpeg writes, and what it says about its own work, if it does. `number` keeps copies apart that are
+    /// read at the same time
+    fn run(&self, data: &[u8], ext: &str, command: &str, number: usize) -> Result<(Vec<u8>, Vec<u8>), String> {
         let program = self.program.ok_or("The program that reads this format is missing")?;
         let failed = |e: std::io::Error| e.to_string();
         let folder = self.folder.join(format!("cad-{number}"));
@@ -43,9 +46,10 @@ impl Cadmpeg<'_> {
         std::os::windows::process::CommandExt::creation_flags(&mut run, 0x0800_0000); // no black console window
         let done = run.output();
         let written = std::fs::read(&out);
+        let about = std::fs::read(folder.join("model.cadir.fidelity.json")).unwrap_or_default();
         let _ = std::fs::remove_dir_all(&folder);
         match (done, written) {
-            (Ok(done), Ok(written)) if done.status.success() => Ok(written),
+            (Ok(done), Ok(written)) if done.status.success() => Ok((written, about)),
             (done, _) => {
                 let said = done.map(|d| String::from_utf8_lossy(&d.stderr).into_owned()).unwrap_or_else(|e| e.to_string());
                 eprintln!("cadmpeg: {said}");
@@ -55,22 +59,23 @@ impl Cadmpeg<'_> {
     }
 
     pub fn step(&self, data: &[u8], ext: &str, number: usize) -> Result<Vec<u8>, String> {
-        self.run(data, ext, "convert", number)
+        self.run(data, ext, "convert", number).map(|(step, _)| step)
     }
 
     /// `source`: the path of the file. Only for assemblies, to find their parts
-    pub fn read(&self, data: &[u8], ext: &str, source: &Path) -> Result<Exact, String> {
-        let mut document = Document::new()?;
-        if ext != "sldasm" {
+    pub fn read(&self, data: &[u8], ext: &str, source: &Path, mut document: Document) -> Result<Loaded, String> {
+        if !is_assembly(ext) {
             document.step(&self.step(data, ext, 0)?)?;
-            return document.finish(self.folder);
+            return Ok(Loaded::new(document));
         }
-        let mut parts = Parts { files: source.parent().map(near).unwrap_or_default(), missing: 0 };
+        let mut parts = Parts { files: source.parent().map(near).unwrap_or_default(), missing: 0, unread: 0, cuts: false };
         let mut placed = Vec::new();
         let above = vec![source.to_path_buf()];
-        parts.collect(self, data, None, &above, &mut placed)?;
+        parts.collect(self, data, ext, None, &above, &mut placed)?;
         if placed.is_empty() {
-            return Err(if parts.missing > 0 {
+            return Err(if parts.unread > 0 {
+                "The parts of this assembly could not be read"
+            } else if parts.missing > 0 {
                 "The parts of this assembly are not in the same folder"
             } else {
                 "There is no shape in this assembly"
@@ -99,7 +104,7 @@ impl Cadmpeg<'_> {
                 None => parts.missing += 1,
             }
         }
-        Ok(Exact { names, links: parts.missing, ..document.finish(self.folder)? })
+        Ok(Loaded { names, links: parts.missing + parts.unread, cuts: parts.cuts, ..Loaded::new(document) })
     }
 
     /// Several files as STEP files, in their order
@@ -120,22 +125,63 @@ impl Cadmpeg<'_> {
     }
 }
 
+fn is_assembly(ext: &str) -> bool {
+    matches!(ext, "sldasm" | "iam")
+}
+
+/// A stored path can have other capitals than the file. By their steps, because Windows knows two kinds of slashes
+fn is_same(a: &Path, b: &Path) -> bool {
+    let steps = |path: &Path| path.components().map(|c| c.as_os_str().to_string_lossy().to_lowercase()).collect::<Vec<_>>();
+    steps(a) == steps(b)
+}
+
 pub fn extension(path: &Path) -> String {
     path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase()
 }
 
-/// The parts of an assembly and where they stand. The paths inside are those of the computer it was made on, so the
-/// files are looked for by name, next to the assembly and in the folders below it.
+/// The parts of an assembly and where they stand
 struct Parts {
+    /// Next to the assembly and in the folders below it
     files: HashMap<String, PathBuf>,
+    /// Their files were not found, or cannot be read
     missing: usize,
+    /// Parts that the assembly has, but cadmpeg could not say which or where
+    unread: usize,
+    /// Holes, cuts or welds were made in the assembly itself. The files of the parts do not have them
+    cuts: bool,
 }
 
 impl Parts {
-    fn collect(&mut self, cadmpeg: &Cadmpeg, data: &[u8], place: Option<Matrix>, above: &[PathBuf],
+    /// The file with this stored path, which is that of the computer the assembly was made on. Folders are often copied
+    /// whole, so first the end of the path counts, the longest one that is found from here. Then only the name
+    fn find(&self, stored: &str, assembly: &Path) -> Option<PathBuf> {
+        let steps: Vec<&str> = stored.split(['\\', '/']).filter(|s| !s.is_empty()).collect();
+        let is_plain = |s: &&str| *s != "." && *s != ".." && !s.contains(':');
+        let plain = steps.iter().rev().take_while(|s| is_plain(s)).count();
+        for length in (2..=plain).rev() {
+            let end: PathBuf = steps[steps.len() - length..].iter().collect();
+            for folder in assembly.ancestors().skip(1).take(ABOVE + 1) {
+                let path = folder.join(&end);
+                if std::fs::metadata(&path).is_ok_and(|m| m.is_file() && !is_online_only(&m)) {
+                    return Some(path);
+                }
+            }
+        }
+        self.files.get(&steps.last()?.to_lowercase()).cloned()
+    }
+
+    fn collect(&mut self, cadmpeg: &Cadmpeg, data: &[u8], ext: &str, place: Option<Matrix>, above: &[PathBuf],
                out: &mut Vec<(PathBuf, Matrix)>) -> Result<(), String> {
-        let text = cadmpeg.run(data, "sldasm", "dump", 0)?;
+        let (text, about) = cadmpeg.run(data, ext, "dump", 0)?;
         let text: Value = serde_json::from_slice(&text).map_err(|e| e.to_string())?;
+        if ext == "iam" {
+            // It reads as much as it can, and says there what it left out
+            let about: Value = serde_json::from_slice(&about).unwrap_or_default();
+            let count = |name: &str| about["report"]["coverage"][name].as_u64().unwrap_or(0) as usize;
+            self.unread += count("assembly_placements").saturating_sub(count("assembly_occurrences_transferred"));
+            self.cuts |= count("assembly_feature_items") > 0
+                || text["geometry"]["bodies"].as_array().is_some_and(|b| !b.is_empty());
+        }
         let list = |name: &str| text["model"][name].as_array().map(Vec::as_slice).unwrap_or_default();
         let stored: HashMap<&str, &str> = list("product_definitions").iter()
             .filter_map(|p| Some((p["id"].as_str()?, p["storage"]["path"].as_str()?))).collect();
@@ -146,8 +192,8 @@ impl Parts {
             let Some(name) = one["prototype"].as_str().and_then(|p| stored.get(p)).filter(|n| !n.is_empty()) else {
                 continue;
             };
-            let name = name.rsplit(['\\', '/']).next().unwrap_or("").to_lowercase();
-            let path = self.files.get(&name).filter(|p| !above.contains(p) && above.len() <= DEEPEST + 1).cloned();
+            let path = self.find(name, &above[above.len() - 1])
+                .filter(|p| !above.iter().any(|a| is_same(a, p)) && above.len() <= DEEPEST + 1);
             let Some(path) = path else {
                 self.missing += 1;
                 continue;
@@ -158,10 +204,10 @@ impl Parts {
                 *v = number(i).ok_or("The places of the parts in this assembly could not be read")?;
             }
             let here = together(place, own);
-            if extension(&path) == "sldasm" {
+            if is_assembly(&extension(&path)) {
                 let before = out.len();
                 let inner = present(&path).and_then(|data| {
-                    self.collect(cadmpeg, &data, Some(here), &[above, &[path]].concat(), out)
+                    self.collect(cadmpeg, &data, &extension(&path), Some(here), &[above, &[path]].concat(), out)
                 });
                 if inner.is_err() {
                     out.truncate(before); // one damaged part must not hide the others
@@ -184,7 +230,7 @@ fn present(path: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| e.to_string())
 }
 
-/// All SolidWorks files in a folder and those below it, by their name in lower case. The nearest one counts
+/// All SolidWorks and Inventor files in a folder and those below it, by their name in lower case. The nearest one counts
 fn near(folder: &Path) -> HashMap<String, PathBuf> {
     let (mut files, mut looked) = (HashMap::new(), 0);
     let mut folders = VecDeque::from([folder.to_path_buf()]);
@@ -203,7 +249,7 @@ fn near(folder: &Path) -> HashMap<String, PathBuf> {
                 return files;
             }
             let name = entry.file_name().to_string_lossy().to_lowercase();
-            let part = (name.ends_with(".sldprt") || name.ends_with(".sldasm")) && !name.starts_with("~$");
+            let part = [".sldprt", ".sldasm", ".ipt", ".iam"].iter().any(|e| name.ends_with(e)) && !name.starts_with("~$");
             if part && entry.metadata().is_ok_and(|m| !is_online_only(&m)) {
                 files.entry(name).or_insert_with(|| entry.path());
             }

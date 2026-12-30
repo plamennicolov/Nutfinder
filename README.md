@@ -35,6 +35,11 @@ mice.
 **Remember what it was for.** Add version, purpose, tags and notes to any file. The search finds them too, and they are
 kept apart from your CAD files.
 
+**Take it to another program.** Save SolidWorks, Inventor, Fusion, SolidCraft, FreeCAD, IGES and BREP files as STEP, which every
+CAD program opens. Nutfinder reads the new file again, compares it with what it read from the original, and tells you if
+they differ or a part could not be read. The converter is new and still being tested, so measure important parts before you
+make them.
+
 **Work from Explorer.** If you like, a double click opens a CAD file in a small Nutfinder window, and Explorer shows the
 model itself as its icon. To edit a file, open it from Nutfinder in the program you chose for its type.
 
@@ -46,7 +51,7 @@ model itself as its icon. To edit a file, open it from Nutfinder in the program 
 | --- | --- |
 | **Exact models** | STEP, IGES, BREP |
 | **Meshes** | STL, 3MF, OBJ, PLY |
-| **CAD programs** | SolidWorks parts and assemblies, Fusion (F3D, F3Z), SolidCraft, Inventor parts, Rhino (3DM), FreeCAD |
+| **CAD programs** | SolidWorks parts and assemblies, Fusion (F3D, F3Z), SolidCraft, Inventor parts and assemblies, Rhino (3DM), FreeCAD |
 | **Drawings** | DXF, PDF |
 | **3D scans** | Projects of Revo Metro and Revo Scan 6 |
 | **Blender** | BLEND, if Blender is installed |
@@ -55,7 +60,8 @@ None of the other programs has to be installed. SolidWorks drawings and blocks s
 
 ## Private by design
 
-- **Your CAD files are never changed.** Nutfinder writes nothing into your CAD folders. It deletes a file only when you
+- **Your CAD files are never changed.** Nutfinder writes nothing into your CAD folders, except a STEP file if you save
+  one there, and that never replaces another file. It deletes a file only when you
   choose Delete and confirm it, and only into the Recycle Bin. A lock in the settings prevents that for a whole folder.
 - **The search runs on your PC.** Your files, pictures and searches are not sent anywhere.
 - **It goes online only for** updates, an AI model if you choose one, and files that are only in OneDrive, when you open

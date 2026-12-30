@@ -8,4 +8,5 @@ mod names;
 mod pictures;
 mod sheets;
 mod solidcraft;
+mod step;
 mod support;

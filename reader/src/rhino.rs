@@ -89,7 +89,7 @@ pub fn read(data: &[u8], cadmpeg: &Cadmpeg) -> Result<(Exact, bool), String> {
     }
     let calculated = found.bare.as_ref().and_then(|(file, _)| {
         let step = cadmpeg.step(file, "3dm", 0).ok()?;
-        let mut document = Document::new().ok()?;
+        let mut document = Document::new(false).ok()?;
         document.step(&step).ok()?;
         document.finish(cadmpeg.folder).ok()
     });

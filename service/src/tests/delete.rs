@@ -180,7 +180,8 @@ fn a_scan_stays_in_its_project() {
 
 #[test]
 fn assemblies_beside_a_part_are_named() {
-    let app = App::new(&["a.sldprt", "whole.SLDASM", "far/other.sldasm", "b.step"]);
+    let app = App::new(&["a.sldprt", "whole.SLDASM", "far/other.sldasm", "b.step", "c.ipt", "all.iam"]);
     assert_eq!(app.delete("a.sldprt").unwrap()["assemblies"], json!(["whole.SLDASM"]));
+    assert_eq!(app.delete("c.ipt").unwrap()["assemblies"], json!(["all.iam"]));
     assert_eq!(app.delete("b.step").unwrap()["assemblies"], json!([]));
 }

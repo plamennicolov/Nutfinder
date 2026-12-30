@@ -136,6 +136,22 @@ pub fn number(v: f64) -> Res<String> {
     Ok(format!("{v:?}"))
 }
 
+/// As STEP writes it between two quotes: other letters than the English ones become numbers
+fn text(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.chars() {
+        match c {
+            '\'' | '\\' => out.extend([c, c]),
+            ' '..='~' => out.push(c),
+            _ => {
+                let units: String = c.encode_utf16(&mut [0; 2]).iter().map(|u| format!("{u:04X}")).collect();
+                write!(out, "\\X2\\{units}\\X0\\").unwrap();
+            }
+        }
+    }
+    out
+}
+
 pub fn triple(v: Vector) -> Res<String> {
     Ok(format!("({},{},{})", number(v[0])?, number(v[1])?, number(v[2])?))
 }
@@ -282,10 +298,11 @@ impl StepFile {
         (product, shape)
     }
 
-    /// `items`: the lines of its solids and open surfaces
-    pub fn part(&mut self, items: Vec<usize>) -> Made {
+    /// `items`: the lines of its solids and open surfaces. Without a name it gets a number
+    pub fn part(&mut self, name: &str, items: Vec<usize>) -> Made {
         self.count += 1;
-        self.product(&format!("part {}", self.count), items)
+        let name = if name.is_empty() { format!("Part {}", self.count) } else { text(name) };
+        self.product(&name, items)
     }
 
     /// Puts parts in their places. None if there are none
@@ -324,12 +341,18 @@ impl StepFile {
 
 #[cfg(test)]
 mod tests {
-    use super::number;
+    use super::{number, text};
 
     #[test]
     fn numbers_have_a_point() {
         let texts: Vec<_> = [0.0, -0.0, 30.0, 0.1, 1e-5, -1.5e-7, 1e16, 123456789.25].iter().map(|&v| number(v).unwrap()).collect();
         assert_eq!(texts, ["0.0", "-0.0", "30.0", "0.1", "1.E-5", "-1.5E-7", "1.E16", "123456789.25"]);
         assert!(number(f64::NAN).is_err());
+    }
+
+    #[test]
+    fn names_are_written_in_plain_letters() {
+        assert_eq!(text(r"Rob's \ 5"), r"Rob''s \\ 5");
+        assert_eq!(text("Ø5 я"), r"\X2\00D8\X0\5 \X2\044F\X0\");
     }
 }

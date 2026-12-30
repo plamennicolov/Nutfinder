@@ -132,6 +132,12 @@ impl Viewers {
     }
 }
 
+/// Show a file that Nutfinder has just made
+#[tauri::command]
+pub fn open_file(app: AppHandle, path: PathBuf) {
+    open(&app, vec![path]);
+}
+
 /// The file that the gallery is to show next
 #[derive(Default)]
 pub struct Wanted(Mutex<Option<String>>);

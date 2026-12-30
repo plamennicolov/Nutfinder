@@ -42,6 +42,10 @@ const MESSAGES = {
   delete_in_use: "Another program has the file open. Close it there and try again.",
   delete_denied: "Windows does not allow you to delete this file.",
   delete_failed: "Windows could not move the file to the Recycle Bin.",
+  convert_exists: "There is already a file with this name in that folder. Nutfinder replaces nothing, so choose another name.",
+  convert_online: "This file is only in OneDrive. Open it first, so that it is downloaded.",
+  convert_not_step: "The new file needs a name that ends in .step or .stp.",
+  convert_not_saved: "The new file could not be written there.",
   no_program: "No program is chosen for this file type yet",
   program_missing: "The program chosen for this file type is no longer there. Choose another one.",
   program_failed: "The program could not be started.",
@@ -55,7 +59,7 @@ export async function request(path, { method = "GET", body, signal } = {}) {
   if (response.ok) return response.json();
   const detail = (await response.json().catch(() => null))?.detail ?? {};
   // The usual text alone would hide why there was no connection
-  const reason = ["update_no_answer", "program_failed"].includes(detail.code) && detail.detail ? ` ${detail.detail}` : "";
+  const reason = ["update_no_answer", "program_failed", "convert_not_saved"].includes(detail.code) && detail.detail ? ` ${detail.detail}` : "";
   const place = detail.code === "delete_locked" ? ` ${detail.path}` : "";
   const error = new Error((MESSAGES[detail.code] ?? detail.detail ?? `Error ${response.status}`) + reason + place);
   error.code = detail.code;
@@ -74,6 +78,12 @@ export const isWire = (file, look) => Boolean(file.facts?.lines) && look.startsW
 export const pageUrl = (file, page, area) => `${base}/api/pages/${file.id}/${page}${query({ ...area, v: file.revision })}`;
 export const modelUrl = (file) => `${base}/api/model/${file.id}`;
 export const quickUrl = (file) => `${base}/api/model/${file.id}${query({ quick: true, v: file.revision })}`;
+
+/* Where to save a new STEP file. `name`: the one to begin with */
+export async function pickTarget(name) {
+  if (tauri) return tauri.dialog.save({ title: "Save as STEP", defaultPath: name, filters: [{ name: "STEP", extensions: ["step", "stp"] }] });
+  return window.prompt("Full path of the new STEP file", name);
+}
 
 export async function pickFolder() {
   if (tauri) return tauri.dialog.open({ directory: true, title: "Choose a CAD folder" });

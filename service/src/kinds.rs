@@ -16,7 +16,7 @@ pub const KINDS: [(&str, &[&str]); 17] = [
     ("fusion", &["f3d", "f3z"]),
     ("solidcraft", &["sc", "scprt", "scasm", "solidcraft"]),
     ("freecad", &["fcstd"]),
-    ("inventor", &["ipt"]),
+    ("inventor", &["ipt", "iam"]),
     ("rhino", &["3dm"]),
     ("blend", &["blend"]),
     ("dxf", &["dxf"]),
@@ -54,6 +54,11 @@ pub fn is_sheet(ending: &str) -> bool {
 pub fn is_slow(ending: &str) -> bool {
     !is_sheet(ending) && !is_scan(ending) && !matches!(ending, "stl" | "obj" | "ply" | "3mf" | "slddrw" | "sldblk")
         && is_known(ending)
+}
+
+/// Files with exact shapes that can be saved as a STEP file
+pub fn is_convertible(ending: &str) -> bool {
+    matches!(ending, "sldprt" | "sldasm" | "ipt" | "iam") || ["iges", "brep", "freecad", "fusion", "solidcraft"].iter().any(|k| endings(k).contains(&ending))
 }
 
 /// Files that can hold names of parts

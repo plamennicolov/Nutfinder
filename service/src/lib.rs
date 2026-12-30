@@ -3,6 +3,7 @@
 mod api;
 mod bin;
 mod config;
+mod convert;
 mod copies;
 mod engine;
 mod error;

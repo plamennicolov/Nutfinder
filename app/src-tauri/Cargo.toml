@@ -1,6 +1,6 @@
 [package]
 name = "nutfinder"
-version = "1.0.0"
+version = "1.1.0"
 description = "A local gallery for CAD files"
 license = "Apache-2.0"
 repository = "https://github.com/plamennicolov/Nutfinder"

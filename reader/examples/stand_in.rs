@@ -32,6 +32,9 @@ fn main() {
             if !data.starts_with(start) || !out.ends_with(ending) {
                 stop("error: not understood");
             }
+            if args[0] == "dump" { // the same file has both answers
+                fs::write(out.replace(".cadir.json", ".cadir.fidelity.json"), &data).unwrap();
+            }
             data
         }
         path => fs::read(path).unwrap(),

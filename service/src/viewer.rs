@@ -12,8 +12,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::Deserialize;
 use serde_json::{json, Map};
 
-use crate::api::{body, check, fine, not_shown, open, part_of, say, show_in_folder, Answer, Query, Refusal, Request, Response};
+use crate::api::{body, check, fine, not_shown, open, part_of, say, show_in_folder, Answer, Query, Refusal, Request, Response, Target};
 use crate::config::chosen_programs;
+use crate::convert::{convert, not_converted};
 use crate::error::{Error, Result};
 use crate::fetch::Fetch;
 use crate::kinds::{is_known, is_sheet};
@@ -237,6 +238,12 @@ impl Viewer {
             ("POST", ["api", "files", id, "open"]) => {
                 let path = source(&find(id)?.file());
                 if query.text("how") == "app" { open(&path, &self.chosen()) } else { show_in_folder(&path) }
+            }
+            ("POST", ["api", "files", id, "convert"]) => {
+                let (opened, to) = (find(id)?, body::<Target>(request)?.path);
+                let reader = Reader::new(self.programs.clone(), self.work.clone(), memory_for(2));
+                let done = convert(reader, &opened.file(), &to, &|| opened.is_closed.load(Ordering::Relaxed));
+                say(done.map_err(not_converted)?)
             }
             ("GET", ["api", "programs"]) => say(programs::report(&self.chosen())),
             _ => Err(Refusal::new(404, "not_found")),

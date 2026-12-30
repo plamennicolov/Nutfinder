@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use crate::cadmpeg::Cadmpeg;
-use crate::exact::{Document, Exact};
+use crate::exact::{Document, Exact, Loaded};
 use crate::scene::{self, rounded, Scene, Shape};
 use crate::sheets::{Part, Sheet};
 use crate::{blender, freecad, fusion, gltf, mesh, outline, picture, render, rhino, scans, solidcraft, threemf};
@@ -52,6 +52,9 @@ pub struct Request {
     pub draw: Option<Part>,
     /// The source is a thumbnail to turn counter-clockwise by this many quarters, and nothing else
     pub quarters: Option<usize>,
+    /// The file as a STEP file, and nothing else
+    #[serde(default)]
+    pub step: bool,
     /// Which files to make
     #[serde(default)]
     pub picture: bool,
@@ -202,6 +205,9 @@ fn shape(request: &Request, data: &[u8], folder: &Path) -> Result<Answer, String
             if exact.links > 0 {
                 add("missing_links", json!(exact.links));
             }
+            if exact.cuts {
+                add("missing_cuts", json!(true));
+            }
             if !exact.names.is_empty() {
                 add("names", json!(&exact.names[..exact.names.len().min(NAMES)]));
             }
@@ -216,28 +222,57 @@ fn shape(request: &Request, data: &[u8], folder: &Path) -> Result<Answer, String
     }
 }
 
-/// Also says if the size is known: only a Rhino file can have no unit
-fn exact(request: &Request, data: &[u8], folder: &Path) -> Result<(Exact, bool), String> {
-    let cadmpeg = Cadmpeg { program: request.cadmpeg.as_deref(), folder };
-    let mut document = Document::new()?;
+/// The exact shape in a file, if it is of a kind that has one. `names`: with those of the parts, for a STEP file
+fn load(request: &Request, data: &[u8], folder: &Path, names: bool) -> Result<Loaded, String> {
+    let mut document = Document::new(names)?;
     match request.ext.as_str() {
         "step" | "stp" => document.step(data)?,
         "igs" | "iges" => document.iges(data, folder)?,
         "brep" | "brp" => document.brep(data)?,
-        "fcstd" => return Ok((freecad::read(data, folder)?, true)),
-        "sc" | "scprt" | "scasm" | "solidcraft" => return Ok((solidcraft::read(data, folder)?, true)),
-        "3dm" => return rhino::read(data, &cadmpeg),
+        "fcstd" => return freecad::read(data, document),
+        "sc" | "scprt" | "scasm" | "solidcraft" => return solidcraft::read(data, document),
         "f3d" | "f3z" => {
             let found = fusion::step(data)?;
             document.step(found.data.as_bytes())?;
-            let exact = document.finish(folder)?;
-            let missing = exact.missing + found.missing as i64;
-            return Ok((Exact { missing, links: found.links, ..exact }, true));
+            return Ok(Loaded { missing: found.missing as i64, links: found.links, ..Loaded::new(document) });
         }
-        "sldprt" | "sldasm" | "ipt" => return Ok((cadmpeg.read(data, &request.ext, &request.source)?, true)),
+        "sldprt" | "sldasm" | "ipt" | "iam" => {
+            let cadmpeg = Cadmpeg { program: request.cadmpeg.as_deref(), folder };
+            return cadmpeg.read(data, &request.ext, &request.source, document);
+        }
         ext => return Err(format!("Unsupported file type {ext}")),
     }
-    Ok((document.finish(folder)?, true))
+    Ok(Loaded::new(document))
+}
+
+/// Also says if the size is known: only a Rhino file can have no unit
+fn exact(request: &Request, data: &[u8], folder: &Path) -> Result<(Exact, bool), String> {
+    if request.ext == "3dm" {
+        return rhino::read(data, &Cadmpeg { program: request.cadmpeg.as_deref(), folder });
+    }
+    Ok((load(request, data, folder, false)?.finish(folder)?, true))
+}
+
+/// The file as a STEP file, which is read again and compared with what was in the file. It is the model of the answer, and
+/// the facts say what is wrong with it. Never the STEP file that cadmpeg writes: that one can be broken without a word
+pub fn step(request: &Request, folder: &Path) -> Result<Answer, String> {
+    let loaded = load(request, &whole(&request.source)?, folder, true)?;
+    let mut document = loaded.document.ok_or("This file holds only triangles, which cannot become exact surfaces")?;
+    document.only_surfaces()?;
+    let before = document.measure()?;
+    let name = request.source.file_stem().unwrap_or_default().to_string_lossy();
+    let model = document.write(&name)?;
+    drop(document); // a large one leaves no room for the second
+    let mut again = Document::new(false)?;
+    let after = again.step(&model).and_then(|()| again.measure()).map_err(|_| "The shape in this file is damaged. A STEP \
+        file made from it could not be read again, so nothing was saved")?;
+    let facts = json!({
+        "solids": after.solids, "surfaces": after.surfaces, "broken": after.broken, "changed": !before.agrees(&after),
+        "missing_faces": loaded.missing, "missing_links": loaded.links, "missing_cuts": loaded.cuts,
+        "meshes": loaded.meshes.0.placed.len(), "size": after.size().map(rounded), "volume": rounded(after.volume),
+    });
+    let Value::Object(facts) = facts else { unreachable!() };
+    Ok(Answer { facts, model, ..Answer::default() })
 }
 
 fn triangles(request: &Request, scene: Scene, unit: Option<&str>) -> Result<Answer, String> {

@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 
 use crate::bin::{self, Bin};
 use crate::config::{Choice, Config};
+use crate::convert::convert;
 use crate::copies::{Form, Sizes};
 use crate::engine::{loader, Engine, Load};
 use crate::error::{Error, Result};
@@ -448,6 +449,7 @@ impl Service {
     pub fn assemblies_beside(&self, file: &File) -> Vec<String> {
         let whole = match file.ending().as_str() {
             "sldprt" | "sldasm" => "sldasm",
+            "ipt" | "iam" => "iam",
             "scprt" | "scasm" => "scasm",
             _ => return Vec::new(),
         };
@@ -952,6 +954,12 @@ impl Service {
         let (form, limit) = self.copies_wanted();
         self.library.copies.trim(form, limit);
         Ok(())
+    }
+
+    /// Save the file as a new STEP file. With a reader of its own, so that the window can go on
+    pub fn convert(&self, file: &File, to: &Path) -> Result<Value> {
+        let reader = Reader::new(self.programs.clone(), self.library.work(), memory_for(2));
+        convert(reader, file, to, &|| self.is_closed())
     }
 
     /// The sizes of the pages of a PDF file or a drawing

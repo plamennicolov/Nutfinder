@@ -206,7 +206,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![gallery_address, start_gallery, install_update, space_mouse_connected, viewers::viewer_address, background::keep_background, background::drawn,
-            viewers::open_in_gallery, viewers::wanted_file,
+            viewers::open_in_gallery, viewers::wanted_file, viewers::open_file,
             file_types::file_types, file_types::set_file_types, file_types::choose_usual_program, icons::set_icons])
         .build(context);
     match app {

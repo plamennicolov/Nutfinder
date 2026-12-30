@@ -572,7 +572,7 @@ pub fn write(parts: &[Part], copies: &[(usize, Place)]) -> Res<(Option<String>, 
         }
         missing += body.missing;
         if !items.is_empty() {
-            made.insert(i, file.part(items));
+            made.insert(i, file.part("", items));
         }
     }
     let copies: Vec<_> = copies.iter().filter_map(|(part, place)| Some((*made.get(part)?, *place))).collect();

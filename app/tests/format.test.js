@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bytes, copiesText, count, deleteText, fetchText, folderText, number, place, programFor, size, problemText, statusLine, suitsText, turnedPages, usualText, volume, tidyFields } from "../src/format.js";
+import { bytes, convertedText, copiesText, count, deleteText, fetchText, folderText, isConvertible, number, place, programFor, size, problemText, statusLine, suitsText, turnedPages, usualText, volume, tidyFields } from "../src/format.js";
 
 test("file sizes", () => {
   assert.deepEqual([0, 900, 1536, 1024 ** 2, 1024 ** 2 - 1, 350 * 1024 ** 2, 3 * 1024 ** 3].map(bytes),
@@ -102,6 +102,25 @@ test("what the settings say about a folder", () => {
   assert.equal(folderText(folder), "12 files.");
   assert.equal(folderText({ ...folder, locked: true, listed: false }), "12 files. Part of another folder. Locked.");
   assert.match(folderText({ ...folder, reachable: false }), /^Cannot be reached/);
+});
+
+test("only files with an exact shape become STEP files", () => {
+  const can = (ext, more) => isConvertible({ ext, status: "ready", facts: {}, ...more });
+  for (const ext of ["sldprt", "sldasm", "igs", "iges", "brep", "brp", "fcstd", "f3d", "f3z", "sc", "scprt", "scasm", "solidcraft", "ipt", "iam"]) assert.ok(can(ext), ext);
+  for (const ext of ["step", "stl", "3dm", "dxf", "pdf", "slddrw", "sldblk", "scdwg"]) assert.ok(!can(ext), ext);
+  assert.ok(!can("f3d", { facts: { picture_only: true } }) && !can("f3d", { status: "failed" }));
+});
+
+test("a new STEP file is described with all that is wrong with it", () => {
+  const facts = { solids: 2, surfaces: 0, broken: 0, changed: false, missing_faces: 0, missing_links: 0, meshes: 0, size: [10, 20, 30], volume: 12000 };
+  const text = (more) => convertedText({ path: "D:\\a.step", facts: { ...facts, ...more } });
+  assert.deepEqual(text(), { title: "Saved as STEP", lines: ["D:\\a.step", "2 solids, 10 × 20 × 30 mm, 12 cm³.",
+    "Read again after saving: same size, volume and number of bodies as Nutfinder read from the original."] });
+  const wrong = text({ changed: true, broken: 1, missing_faces: 3, missing_links: 1, missing_cuts: true, meshes: 2, surfaces: 1 });
+  assert.equal(wrong.title, "Saved, but check this STEP file");
+  assert.equal(wrong.lines.length, 9);
+  assert.match(wrong.lines.join(" "), /differs from the original.* 3 faces .*1 of 2 solids is not quite closed.*1 open surface is in it.* 1 part in other files was not found.*Holes, cuts.* 2 bodies made of triangles are not in it.*2 solids and 1 open surface/);
+  assert.doesNotMatch(text({ solids: 0, surfaces: 1, volume: 0 }).lines.join(" "), /0 solids|cm/);
 });
 
 test("the button names the program that opens the file", () => {

@@ -8,7 +8,7 @@
 //! for its facts. If the file cannot be shown it is {"error": text for the person using the
 //! app}. A request with
 //! "names": true gets only {"names": [...]} back, one with "pages": true only {"pages": [[width, height], ...]}, one with
-//! "draw" a PNG file as the picture, one with "quarters" the source as a turned WebP file, and {"check": true} finds out
+//! "draw" a PNG file as the picture, one with "quarters" the source as a turned WebP file, one with "step" a STEP file as the model, and {"check": true} finds out
 //! if the graphics card works. The reader ends when its input closes.
 //!
 //! It writes only into its own work folder, which is the first argument.
@@ -101,7 +101,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             answer(&mut out, drawn)?;
             continue;
         }
-        answer(&mut out, convert::convert(&request, &folder))?;
+        let work = if request.step { convert::step } else { convert::convert };
+        answer(&mut out, work(&request, &folder))?;
     }
     Ok(())
 }

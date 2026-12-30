@@ -413,6 +413,47 @@ fn a_file_is_found_by_its_path() {
 }
 
 #[test]
+fn a_step_copy_replaces_nothing() {
+    let app = App::new();
+    let source = app.cad().join("box.brep");
+    write(&source, include_bytes!("../../../reader/tests/data/box.brep"));
+    write(&app.cad().join("broken.igs"), "nothing");
+    app.service.start();
+    app.settle();
+    let before = tree(&app.cad());
+    let save = |name: &str, to: &Path| {
+        app.ask("POST", &format!("/api/files/{}/convert", app.file(name)["id"]), json!({"path": to}))
+    };
+    let to = resolved(app.dir.path()).join("Кутия.step");
+    let (status, made) = save("box.brep", &to);
+    assert_eq!((status, &made["path"], &made["facts"]["volume"], &made["facts"]["changed"]), (200, &json!(to), &json!(6000.0), &json!(false)));
+    let data = std::fs::read(&to).unwrap();
+    assert!(data.starts_with(b"ISO-10303-21;") && data.trim_ascii_end().ends_with(b"END-ISO-10303-21;"));
+
+    let refused = |name: &str, to: &Path| {
+        let (status, answer) = save(name, to);
+        assert!(status >= 400);
+        answer["detail"]["code"].as_str().unwrap().to_string()
+    };
+    let other = to.with_file_name("other.step");
+    assert_eq!(refused("box.brep", &to), "convert_exists");
+    assert_eq!(refused("box.brep", &source), "convert_not_step"); // not even with the wrong ending
+    assert_eq!(refused("box.brep", Path::new("relative.step")), "convert_not_step");
+    assert_eq!(refused("wheel.stl", &other), "convert_not_step");
+    assert_eq!(refused("broken.igs", &other), "convert_failed");
+    assert_eq!(refused("box.brep", &other.join("no folder/a.step")), "convert_not_saved");
+    assert!(std::fs::read(&to).unwrap() == data && !other.exists());
+    assert_eq!(tree(&app.cad()), before);
+
+    // It may stand beside the original, if that is where its owner wants it
+    let beside = app.cad().join("box.step");
+    assert_eq!(save("box.brep", &beside).0, 200);
+    std::fs::remove_file(&beside).unwrap();
+    assert_eq!(tree(&app.cad()).into_iter().filter(|(path, ..)| path.is_file()).collect::<Vec<_>>(),
+        before.into_iter().filter(|(path, ..)| path.is_file()).collect::<Vec<_>>());
+}
+
+#[test]
 fn icons_for_explorer_follow_the_files() {
     static TOLD: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let app = App::new();
@@ -719,6 +760,7 @@ fn a_file_in_a_window_of_its_own() {
     write(&cad.join("part.stl"), stl([10.0, 20.0, 30.0]));
     write(&cad.join("plan.pdf"), pdf(12)); // also a long one
     write(&cad.join("broken.stl"), "nothing");
+    write(&cad.join("box.brep"), include_bytes!("../../../reader/tests/data/box.brep"));
     let before = tree(&cad);
     let viewer = Viewer::new(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap(), dir.path().join("config.json"), work.clone());
     let ask = |method: &str, path: &str, body: Value| ask_viewer(&viewer, method, path, &body);
@@ -752,7 +794,12 @@ fn a_file_in_a_window_of_its_own() {
     let broken = prepare("broken.stl");
     assert!(broken["status"] == "failed" && broken["error"].is_string(), "{broken}");
 
-    for file in [&part, &plan, &broken] {
+    let solid = prepare("box.brep");
+    let to = resolved(dir.path()).join("box.step");
+    let (status, made) = ask("POST", &format!("/api/files/{}/convert", solid["id"]), json!({"path": to}));
+    assert_eq!((status, &made["facts"]["volume"], to.is_file()), (200, &json!(6000.0), true));
+
+    for file in [&part, &plan, &broken, &solid] {
         viewer.close(file["id"].as_i64().unwrap());
     }
     assert_eq!(std::fs::read_dir(&work).unwrap().count(), 0);

@@ -170,8 +170,35 @@ export function deleteText(file, assemblies) {
       file.path,
       "It goes to the Recycle Bin. You can restore it from there.",
       some && `In the same folder ${assemblies.length > 1 ? "are the assemblies" : "is the assembly"} ${some}. ${assemblies.length > 1 ? "They" : "It"} may need this file.`,
-      /^(sldasm|scasm)$/.test(file.ext) && "Only the assembly itself is deleted. Its parts are files of their own and stay.",
+      /^(sldasm|iam|scasm)$/.test(file.ext) && "Only the assembly itself is deleted. Its parts are files of their own and stay.",
       file.notes && "Your notes are kept, in case the file comes back.",
+    ].filter(Boolean),
+  };
+}
+
+/* Whether a file holds exact shapes that can be saved as a STEP file. As is_convertible in service/src/kinds.rs */
+const EXACT = /^(igs|iges|brep|brp|fcstd|f3d|f3z|sc|scprt|scasm|solidcraft|sldprt|sldasm|ipt|iam)$/;
+export const isConvertible = ({ ext, status, facts }) => EXACT.test(ext) && status === "ready" && !facts?.picture_only;
+
+/* What a new STEP file is like, and what is wrong with it. `facts`: from `step` in reader/src/convert.rs */
+export function convertedText({ path, facts: f }) {
+  const wrong = [
+    f.changed && "Its size, volume or number of bodies differs from the original. Do not use it without checking.",
+    f.missing_faces && `${count(f.missing_faces, "face")} of the original could not be read, so there are holes in it.`,
+    f.broken && `${f.broken} of ${count(f.solids, "solid")} ${f.broken === 1 ? "is" : "are"} not quite closed or ${f.broken === 1 ? "has" : "have"} faces that do not fit together. Other programs may have to repair ${f.broken === 1 ? "it" : "them"}.`,
+    f.surfaces && `${count(f.surfaces, "open surface")} ${f.surfaces === 1 ? "is" : "are"} in it. If the original has only solids, faces were lost.`,
+    f.missing_links && `${count(f.missing_links, "part")} in other files ${f.missing_links === 1 ? "was" : "were"} not found and ${f.missing_links === 1 ? "is" : "are"} not in it.`,
+    f.missing_cuts && "Holes, cuts and welds that were made in the assembly itself are not in it.",
+    f.meshes && `${count(f.meshes, "body", "bodies")} made of triangles ${f.meshes === 1 ? "is" : "are"} not in it, because STEP needs exact surfaces.`,
+  ].filter(Boolean);
+  const content = [f.solids && count(f.solids, "solid"), f.surfaces && count(f.surfaces, "open surface")].filter(Boolean).join(" and ");
+  return {
+    title: wrong.length ? "Saved, but check this STEP file" : "Saved as STEP",
+    lines: [
+      path,
+      ...wrong,
+      `${content}, ${size({ size: f.size, unit: "mm" })}${f.volume ? `, ${volume({ volume: f.volume, unit: "mm" })}` : ""}.`,
+      !f.changed && "Read again after saving: same size, volume and number of bodies as Nutfinder read from the original.",
     ].filter(Boolean),
   };
 }

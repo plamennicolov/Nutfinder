@@ -2,8 +2,9 @@
 import * as question from "./ask.js";
 import { connect, isWire, request, query, tauri, thumbUrl } from "./api.js";
 import { setup as setupBack } from "./back.js";
+import { convert } from "./convert.js";
 import * as find from "./find.js";
-import { count, group, place, size, statusLine, stem } from "./format.js";
+import { count, group, isConvertible, place, size, statusLine, stem } from "./format.js";
 import { start as startGlide } from "./glide.js";
 import { keepSize } from "./fingers.js";
 import * as menu from "./menu.js";
@@ -465,6 +466,7 @@ function wire() {
       [programs.label(file), "", () => menu.openWith(file, "app")],
       ["Show in folder", "", () => menu.openWith(file, "folder")],
       ["Copy path", "Ctrl C", () => menu.copyPath(file)],
+      ...(isConvertible(file) ? [["Convert to STEP…", "", () => convert(file)]] : []),
       ["Delete", "Del", () => removeFile(file)],
     ], byKey ? box.left + 40 : e.clientX, byKey ? box.top + 40 : e.clientY, el);
   };

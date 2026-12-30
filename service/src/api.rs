@@ -9,6 +9,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::convert::not_converted;
 use crate::copies::Form;
 use crate::error::{Error, Result};
 use crate::kinds::{endings, is_sheet, KINDS};
@@ -66,6 +67,10 @@ pub struct Refusal(u16, Value);
 impl Refusal {
     pub fn new(status: u16, code: &str) -> Self {
         Self(status, json!({"code": code}))
+    }
+
+    pub fn with(status: u16, detail: Value) -> Self {
+        Self(status, detail)
     }
 
     /// With the reason, which may be shown
@@ -168,6 +173,12 @@ struct Lost {
     path: String,
 }
 
+/// Where a new file goes
+#[derive(Deserialize)]
+pub struct Target {
+    pub path: PathBuf,
+}
+
 #[derive(Deserialize)]
 struct Opener {
     kind: String,
@@ -268,6 +279,10 @@ impl Service {
                 let file = self.file(id)?;
                 check(body::<Lost>(request)?.path == file.path)?; // the one that was confirmed
                 say(json!({"recycled": self.delete(&file).map_err(not_deleted)?}))
+            }
+            ("POST", ["api", "files", id, "convert"]) => {
+                let (file, to) = (self.file(id)?, body::<Target>(request)?.path);
+                say(self.convert(&file, &to).map_err(not_converted)?)
             }
             ("POST", ["api", "locks"]) => {
                 let Lock { path, locked } = body(request)?;

@@ -59,23 +59,23 @@ fn iges_and_brep() {
 // ---- FreeCAD ----
 
 /// One object of a FreeCAD file
-struct Item {
-    name: &'static str,
-    kind: &'static str,
+pub struct Item {
+    pub name: &'static str,
+    pub kind: &'static str,
     /// Where its box stands along x
-    shape: Option<f64>,
-    visible: bool,
-    red: bool,
+    pub shape: Option<f64>,
+    pub visible: bool,
+    pub red: bool,
     /// Other properties
-    more: String,
+    pub more: String,
 }
 
-fn item(name: &'static str, kind: &'static str, shape: Option<f64>) -> Item {
+pub fn item(name: &'static str, kind: &'static str, shape: Option<f64>) -> Item {
     Item { name, kind, shape, visible: true, red: false, more: String::new() }
 }
 
 /// `window`: with the settings of the window
-fn freecad(items: &[Item], window: bool, thumbnail: Option<&[u8]>) -> Vec<u8> {
+pub fn freecad(items: &[Item], window: bool, thumbnail: Option<&[u8]>) -> Vec<u8> {
     let (mut kinds, mut data, mut views) = (String::new(), String::new(), String::new());
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     for Item { name, kind, shape, visible, red, more } in items {
@@ -110,7 +110,7 @@ fn place(property: &str, x: f64) -> String {
 }
 
 #[test]
-fn freecad_shows_what_is_visible_in_its_place_and_colour() {
+pub fn freecad_shows_what_is_visible_in_its_place_and_colour() {
     let group = r#"<Property name="Group"><LinkList><Link value="Inner"/></LinkList></Property>"#;
     let found = Reader::new().show("a.FCStd", freecad(&[
         Item { visible: false, ..item("Tool", "Part::Box", Some(-500.0)) },
@@ -126,7 +126,7 @@ fn freecad_shows_what_is_visible_in_its_place_and_colour() {
 }
 
 #[test]
-fn freecad_links() {
+pub fn freecad_links() {
     let link = |file: &str, x| {
         format!(r#"<Property name="LinkedObject"><XLink file="{file}" name="Box"/></Property>"#) + &place("LinkPlacement", x)
     };
@@ -140,14 +140,14 @@ fn freecad_links() {
 }
 
 #[test]
-fn freecad_without_its_window_settings_leaves_out_what_others_are_made_from() {
+pub fn freecad_without_its_window_settings_leaves_out_what_others_are_made_from() {
     let base = r#"<Property name="Base"><Link value="Tool"/></Property>"#.to_string();
     let items = [item("Tool", "Part::Box", Some(500.0)), Item { more: base, ..item("Cut", "Part::Cut", Some(0.0)) }];
     assert_eq!(Reader::new().show("a.fcstd", freecad(&items, false, None)).unwrap().size(), SIZE);
 }
 
 #[test]
-fn freecad_file_without_a_shape_shows_its_picture() {
+pub fn freecad_file_without_a_shape_shows_its_picture() {
     let mut reader = Reader::new();
     let sketch = [item("Sketch", "Sketcher::SketchObject", None)];
     let found = reader.show("a.fcstd", freecad(&sketch, true, Some(&png(64, 64, [255, 0, 0])))).unwrap();
@@ -158,7 +158,7 @@ fn freecad_file_without_a_shape_shows_its_picture() {
 // ---- SolidWorks and Inventor, for which something stands in for cadmpeg ----
 
 /// `placed`: the path of the part on another computer, how far it is moved along x, and what else is known
-fn assembly(placed: &[(&str, f64, Value)]) -> String {
+pub fn assembly(placed: &[(&str, f64, Value)]) -> String {
     let parts: Vec<_> = placed.iter().enumerate()
         .map(|(i, (path, ..))| json!({"id": i.to_string(), "storage": {"path": path}})).collect();
     let found: Vec<_> = placed.iter().enumerate().map(|(i, (_, x, more))| {
@@ -209,6 +209,39 @@ fn solidworks_assembly_is_put_together_from_the_parts_next_to_it() {
 
     let alone = assembly(&[(r"C:\gone.sldprt", 0.0, none)]);
     assert!(reader.show("a.sldasm", alone).unwrap_err().contains("not in the same folder"));
+}
+
+#[test]
+fn inventor_assembly_finds_its_parts_by_the_end_of_their_paths() {
+    let mut reader = Reader::with("copy");
+    let none = json!({});
+    let other = STEP.replace("30.", "60.");
+    assert_ne!(other, STEP);
+    reader.folder.file("in/machine/Plate.ipt", &other);
+    reader.folder.file("in/library/plates/Plate.ipt", STEP);
+    reader.folder.file("in/machine/inner/inner.iam", assembly(&[(r"D:\x\library\plates\PLATE.ipt", 5.0, none.clone())])
+        .replace("PLATE", "Plate"));
+    let whole = reader.folder.file("in/machine/whole.iam", assembly(&[
+        (r"C:\work\library\plates\Plate.ipt", 0.0, none.clone()),
+        (r"C:\work\machine\inner\inner.iam", 100.0, none.clone()),
+        (r"C:\work\..\library\plates\gone.ipt", 0.0, none.clone()),
+    ]));
+    let before = tree(&reader.folder.path("in"));
+    let found = reader.read(&whole, json!({"model": true})).unwrap();
+    assert_eq!((found.size(), found.number("volume")), ([115.0, 20.0, 30.0], 12000.0));
+    assert_eq!((found.number("missing_links"), found.has("missing_cuts")), (1.0, false));
+    assert_eq!(tree(&reader.folder.path("in")), before);
+    // cadmpeg says that it left out one of two parts, and that the assembly has a hole of its own
+    let part = assembly(&[(r"C:\library\plates\Plate.ipt", 0.0, none.clone())]);
+    let mut part: Value = serde_json::from_str(&part).unwrap();
+    part["report"] = json!({"coverage": {"assembly_placements": 2, "assembly_occurrences_transferred": 1,
+        "assembly_feature_items": 1}});
+    let some = reader.folder.file("in/machine/some.iam", part.to_string());
+    let found = reader.read(&some, json!({"model": true})).unwrap();
+    assert_eq!((found.number("missing_links"), &found.facts["missing_cuts"]), (1.0, &json!(true)));
+    // Without such a path only the name counts, and here the nearest file has it
+    let near = reader.folder.file("in/machine/near.iam", assembly(&[(r"E:\Plate.ipt", 0.0, none)]));
+    assert_ne!(reader.read(&near, json!({"model": true})).unwrap().number("volume"), 6000.0);
 }
 
 #[test]

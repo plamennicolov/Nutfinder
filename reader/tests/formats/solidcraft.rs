@@ -104,6 +104,14 @@ impl Design {
     }
 }
 
+pub fn one_cylinder() -> Vec<u8> {
+    Design::new(&[cylinder("cylinder")], json!({})).file()
+}
+
+pub fn only_triangles(mesh: &Mesh) -> Vec<u8> {
+    Design::new(&[triangles(mesh)], json!({})).file()
+}
+
 fn read(bodies: &[Vec<u8>], document: Value) -> Found {
     Reader::new().model("a.sc", Design::new(bodies, document).file()).unwrap()
 }

@@ -15,15 +15,15 @@ const MM: [(&str, f64); 11] = [("mm", 1.0), ("мм", 1.0), ("cm", 10.0), ("см"
 const BYTES: [(&str, f64); 6] = [("kb", 1024.0), ("кб", 1024.0), ("mb", 1048576.0), ("мб", 1048576.0), ("gb", 1073741824.0),
     ("гб", 1073741824.0)];
 /// What someone may call a kind of file. The words marked with false are parts of many names, so alone they are only words
-const KINDS: [(&str, &str, bool); 31] = [
+const KINDS: [(&str, &str, bool); 32] = [
     ("step", "step", false), ("stp", "step", true), ("stl", "stl", true), ("3mf", "3mf", true), ("obj", "obj", true),
     ("ply", "ply", true), ("solidworks", "solidworks", false), ("sldprt", "solidworks", true), ("sldasm", "solidworks", true),
     ("slddrw", "solidworks", true), ("fusion", "fusion", false), ("f3d", "fusion", true), ("f3z", "fusion", true),
     ("solidcraft", "solidcraft", true), ("scprt", "solidcraft", true), ("scasm", "solidcraft", true),
     ("blender", "blend", false), ("blend", "blend", false), ("dxf", "dxf", true), ("pdf", "pdf", true), ("iges", "iges", true),
     ("igs", "iges", true), ("brep", "brep", true), ("freecad", "freecad", true), ("fcstd", "freecad", true),
-    ("inventor", "inventor", false), ("ipt", "inventor", true), ("rhino", "rhino", false), ("3dm", "rhino", true),
-    ("revo", "revo", false), ("scan", "revo", false),
+    ("inventor", "inventor", false), ("ipt", "inventor", true), ("iam", "inventor", true),
+    ("rhino", "rhino", false), ("3dm", "rhino", true), ("revo", "revo", false), ("scan", "revo", false),
 ];
 const MONTHS: [&str; 12] = ["january jan януари", "february feb февруари", "march mar март", "april apr април", "may май",
     "june jun юни", "july jul юли", "august aug август", "september sep sept септември", "october oct октомври",

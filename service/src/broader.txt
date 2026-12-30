@@ -1,6 +1,6 @@
 fastener: bolt, nut, washer, rivet, stud
 drawing: pdf, dxf, slddrw, title block
-assembly: sldasm, f3z, scasm
+assembly: sldasm, iam, f3z, scasm
 pulley: 6pk, 5pk, 4pk, 8pk, gt2, htd
 airplane: wing, fuselage, aileron, tail
 wing: airfoil

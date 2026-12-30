@@ -5,12 +5,11 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io::{Cursor, Read};
-use std::path::Path;
 
 use roxmltree::Node;
 use zip::ZipArchive;
 
-use crate::exact::{Document, Exact, Matrix};
+use crate::exact::{Document, Loaded, Matrix};
 
 const GROUPS: [&str; 5] =
     ["App::Part", "App::DocumentObjectGroup", "PartDesign::Body", "Assembly::AssemblyObject", "App::LinkGroup"];
@@ -95,7 +94,7 @@ struct Design<'a, 'z> {
     links: usize,
 }
 
-pub fn read(data: &[u8], folder: &Path) -> Result<Exact, String> {
+pub fn read(data: &[u8], document: Document) -> Result<Loaded, String> {
     let mut zip = ZipArchive::new(Cursor::new(data)).map_err(|_| UNREADABLE)?;
     let main = text(&mut zip, "Document.xml").ok_or(UNREADABLE)?;
     let main = parse(&main).ok_or(UNREADABLE)?;
@@ -111,7 +110,7 @@ pub fn read(data: &[u8], folder: &Path) -> Result<Exact, String> {
     };
     let children = main.items.iter().filter(|(_, item)| item.is_group())
         .map(|(name, item)| (*name, item.names("Group"))).collect();
-    let mut design = Design { zip, document: Document::new()?, main, views, children, loaded: HashMap::new(),
+    let mut design = Design { zip, document, main, views, children, loaded: HashMap::new(),
         names: Vec::new(), shown: 0, links: 0 };
     design.show_all()?;
     if design.shown == 0 {
@@ -119,7 +118,7 @@ pub fn read(data: &[u8], folder: &Path) -> Result<Exact, String> {
     }
     let mut seen = HashSet::new();
     let names = design.names.into_iter().filter(|n| seen.insert(n.clone())).collect();
-    Ok(Exact { names, links: design.links, ..design.document.finish(folder)? })
+    Ok(Loaded { names, links: design.links, ..Loaded::new(design.document) })
 }
 
 fn parse(text: &str) -> Option<roxmltree::Document<'_>> {
@@ -184,7 +183,7 @@ impl<'a> Design<'a, '_> {
         let whole = item.kind == "PartDesign::Body" || !self.children.contains_key(name);
         if let Some(shape) = if whole { self.shape(name) } else { None } {
             let colors = self.colors(name);
-            self.document.place(shape, place.as_ref(), &colors)?;
+            self.document.place(shape, place.as_ref(), &colors, above.last().map_or(name, String::as_str))?;
             self.names.extend_from_slice(above);
             self.shown += 1;
         } else if let Some(children) = self.children.get(name).cloned() {

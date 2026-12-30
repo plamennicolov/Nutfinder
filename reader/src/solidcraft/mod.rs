@@ -9,13 +9,12 @@ mod brep;
 mod values;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::asm::Vector;
-use crate::exact::{self, Document, Exact};
+use crate::exact::{Document, Loaded};
 use crate::fusion::Package;
 use crate::render;
 use crate::scene::{Color, Rgb, Scene, Shape};
@@ -573,7 +572,7 @@ fn mesh(data: &[u8]) -> Option<(Shape, Option<Rgb>)> {
     known.then(|| (shape, head.color.map(bytes)))
 }
 
-pub fn read(data: &[u8], folder: &Path) -> Res<Exact> {
+pub fn read(data: &[u8], mut document: Document) -> Res<Loaded> {
     let mut package = package(data)?;
     if !package.names.iter().any(|n| n == "document.json") {
         return Err(OTHER.into());
@@ -623,7 +622,7 @@ pub fn read(data: &[u8], folder: &Path) -> Res<Exact> {
                 if items.is_empty() {
                     continue;
                 }
-                let part = file.part(items);
+                let part = file.part(name, items);
                 for place in here {
                     if rigid(&place) {
                         copies.push((part, place));
@@ -649,15 +648,13 @@ pub fn read(data: &[u8], folder: &Path) -> Res<Exact> {
     let links = if matches!(saved.linked_bodies_left_out, Value::Null | Value::Bool(false)) { 0 } else { design.links.len() };
     let solid = match file.finish(&copies)? {
         Some(step) => {
-            let mut document = Document::new()?;
             document.step(step.as_bytes())?;
-            Some(document.finish(folder)?)
+            Some(document)
         }
         None => None,
     };
     if solid.is_none() && scene.placed.is_empty() {
         return Err(if old { OLD } else if visible { DAMAGED } else { EMPTY }.into());
     }
-    let found = if scene.placed.is_empty() { solid.unwrap_or_default() } else { exact::together(scene, &edges, solid)? };
-    Ok(Exact { missing: found.missing + missing as i64, links, ..found })
+    Ok(Loaded { document: solid, meshes: (scene, edges), missing: missing as i64, links, ..Loaded::default() })
 }

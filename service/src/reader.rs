@@ -16,6 +16,8 @@ use crate::process::Program;
 use crate::revo;
 
 const TIMEOUT: Duration = Duration::from_secs(180);
+/// For a file that becomes a STEP file, which is then read again
+const LONG_TIMEOUT: Duration = Duration::from_secs(600);
 const LOOK: Duration = Duration::from_millis(200);
 const CRASHED: &str = "The converter crashed on this file";
 
@@ -279,6 +281,19 @@ impl Reader {
         }
         let outline = facts.remove("outline").map(numbers).unwrap_or_default();
         Ok(Converted { facts, picture: answer.picture, styles: answer.styles, model: answer.model, outline })
+    }
+
+    /// The file as a STEP file, which is the model of the answer
+    pub fn step(&mut self, path: &Path, cancelled: &dyn Fn() -> bool) -> Result<Converted> {
+        self.longest = LONG_TIMEOUT;
+        let request = json!({"source": path, "ext": ending(&path.to_string_lossy()), "cadmpeg": self.programs.cadmpeg, "step": true});
+        let answer = self.ask(&request, cancelled);
+        self.longest = TIMEOUT;
+        let Answer { mut about, model, .. } = answer?;
+        match about["facts"].take() {
+            Value::Object(facts) if !model.is_empty() => Ok(Converted { facts, model, ..Converted::default() }),
+            _ => Err(Error::File(CRASHED.into())),
+        }
     }
 
     fn simple(&mut self, path: &Path, what: &str, value: Value) -> Result<Answer> {
