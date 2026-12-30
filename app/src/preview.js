@@ -68,6 +68,7 @@ export function nameProgram() {
   if (!current) return;
   $("p-app").textContent = programs.label(current);
   $("p-app").hidden = Boolean(host.alone) && !programs.isKnown(current); // a window for one file has no settings to choose one in
+  $("p-gallery").classList.toggle("primary", $("p-app").hidden);
 }
 
 const home = () => viewer?.view("iso");
@@ -634,9 +635,10 @@ export async function fold(hide) {
     const across = el.matches(".tools") ? (from.left + from.right - to.left - to.right) / 2 : from.left - to.left; // its buttons are in the middle of it
     return el.animate({ translate: way(`${across}px ${from.top - to.top}px`, "0px 0px") }, timing);
   });
-  const gap = parseFloat(getComputedStyle(stage, "::before").right);
+  const { top, right: gap, bottom, left } = getComputedStyle(stage, "::before"), ends = way(`${wide.width - slim.width}px`, gap);
   moves.push(side.animate({ transform: way("none", "translateX(100%)") }, timing),
-    stage.animate({ right: way(`${wide.width - slim.width}px`, `${gap}px`) }, { ...timing, pseudoElement: "::before" }));
+    stage.animate({ right: ends }, { ...timing, pseudoElement: "::before" }),
+    stage.animate({ clipPath: ends.map((right) => `inset(${top} ${right} ${bottom} ${left} round 14px)`) }, timing));
   if (whole) viewer.fit({ aspect: (hide ? wide : slim).width / height, ms: timing.duration });
   await Promise.all(moves.map((m) => m.finished)).catch(() => {});
   arrange(hide);

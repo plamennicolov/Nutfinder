@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.1.1]
+
+- The window of a single file has "Open in" with the program for that file type on top, in colour, and "Open in Nutfinder" below it.
+- Fixed: a part that is zoomed in stays inside the rounded frame of the 3D view, in the gallery and in the window of a single file.
+
 ## [1.1.0]
 
 A new milestone: Nutfinder is now also a format converter. It saves parametric CAD models as STEP, which every CAD program opens, and it needs none of the programs that made them.

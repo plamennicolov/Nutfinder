@@ -217,10 +217,12 @@ dialog { max-width: none; max-height: none; margin: 0; padding: 0; border: 0; ba
 #preview[open] { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
 #preview::before { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: 0; transition: opacity .24s; }
 #preview.on::before { opacity: 1; }
-.stage { position: relative; min-height: 0; touch-action: none; cursor: grab; }
+/* --frame: how far the rounded frame is from the edges of the stage. Nothing of an open file is drawn outside it; only on
+   the way from and to the list the part may be anywhere. */
+.stage { --frame: 16px 0 16px 16px; position: relative; min-height: 0; touch-action: none; cursor: grab; clip-path: inset(-100vmax round 14px); transition: clip-path .2s ease-in; }
 .stage:active { cursor: grabbing; }
-#preview.settled .stage { overflow: hidden; }
-.stage::before { content: ""; position: absolute; inset: 16px 0 16px 16px; border-radius: 14px; background: var(--ground); opacity: 0; transition: opacity .24s; }
+#preview.settled .stage { clip-path: inset(var(--frame) round 14px); transition: none; }
+.stage::before { content: ""; position: absolute; inset: var(--frame); border-radius: 14px; background: var(--ground); opacity: 0; transition: opacity .24s; }
 .on .stage::before { opacity: 1; }
 #p-part { position: absolute; inset: 0; transform-origin: 0 0; }
 #p-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -337,6 +339,9 @@ summary { cursor: pointer; }
 .card { margin: 0 0 12px; padding: 0; border-radius: 10px; background: light-dark(#f4f5f7, #262b33); list-style: none; overflow: hidden; }
 .card :is(.btn, select, .seg, input[type="number"]) { background-color: light-dark(#fff, #333a45); }
 .card .btn.primary { background: var(--fill); }
+#settings #s-coffee { display: flex; align-items: center; gap: 8px; background: #facc15; color: #1c1917; font-weight: 600; } /* the yellow of the icon */
+#settings #s-coffee:hover { background: #fbdb4e; }
+#s-coffee svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .card:empty { display: none; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 50px; padding: 10px 14px; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -431,7 +436,7 @@ summary { cursor: pointer; }
   #side #hide { display: none; }
   #filters { display: flex; }
   #preview[open] { grid-template-columns: minmax(0, 1fr) minmax(200px, 34%); }
-  .stage::before { inset: 10px 0 10px 10px; }
+  .stage { --frame: 10px 0 10px 10px; }
   .tools { left: 10px; bottom: 18px; gap: 4px; }
   #p-prev { left: 18px; }
   aside { padding: 16px 14px 24px; }
@@ -439,7 +444,7 @@ summary { cursor: pointer; }
 }
 @media (max-width: 860px) and (orientation: portrait) {
   #preview[open] { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 40%); }
-  .stage::before { inset: 10px 10px 0; }
+  .stage { --frame: 10px 10px 0; }
   .tools { left: 0; }
   #p-next { right: 18px; }
 }
@@ -503,9 +508,8 @@ summary { cursor: pointer; }
 [data-mica][data-view] aside { background: none; }
 [data-view] aside h2 { min-height: 38px; margin-right: 84px; } /* beside the button that hides all this */
 #p-gallery { width: 100%; min-height: 40px; }
-[data-view] #p-app { margin-top: 8px; }
-.folded .stage { margin-right: 0; }
-.folded .stage::before { right: 16px; }
+#p-app:not([hidden]) + #p-gallery { margin-top: 8px; }
+.folded .stage { --frame: 16px; margin-right: 0; }
 .folded:not(.folding) aside { visibility: hidden; }
 .folded #p-home { top: 72px; right: 138px; }
 .folded #p-spins { top: 110px; right: 138px; }
@@ -520,5 +524,5 @@ summary { cursor: pointer; }
   [data-view] aside { position: relative; width: auto; }
   [data-view].folded #preview[open] { grid-template-rows: minmax(0, 1fr); }
   .folded aside { display: none; }
-  .folded .stage::before { inset: 10px; }
+  .folded .stage { --frame: 10px; }
 }

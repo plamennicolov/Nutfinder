@@ -17,6 +17,7 @@ export function setup(h) {
   setInterval(checkQuietly, HOUR);
   $("s-check").onclick = check;
   $("s-install").onclick = install;
+  $("s-coffee").onclick = () => request("/api/support", { method: "POST" }).catch((e) => { $("s-coffee-note").textContent = e.message; });
 }
 
 export async function refresh() {

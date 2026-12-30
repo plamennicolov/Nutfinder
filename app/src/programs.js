@@ -21,8 +21,8 @@ export function label(file) {
   return name ? `Open in ${name}` : "Choose a program to open it";
 }
 
-/* Whether a program opens this file */
-export const isKnown = (file) => Boolean(kinds && programFor(file.path, kinds));
+/* Whether a program opens this file. Until the service has answered, one probably does, so that the buttons do not change places. */
+export const isKnown = (file) => !kinds || Boolean(programFor(file.path, kinds));
 
 export async function refresh() {
   try {

@@ -23,7 +23,6 @@ menu.setup({ toast });
 $("preview").tabIndex = -1;
 $("p-rotate").title = "Turn left by 90° (R)"; // nothing is remembered here
 $("p-gallery").hidden = $("p-fold").hidden = false;
-$("p-app").classList.remove("primary");
 $("p-gallery").onclick = () => (tauri ? tauri.core.invoke("open_in_gallery") : window.open("/"));
 let folding = false;
 $("p-fold").onclick = async () => {

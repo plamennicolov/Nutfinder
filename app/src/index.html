@@ -105,8 +105,8 @@
     <aside id="p-side">
       <h2 id="p-name"></h2>
       <p id="p-path" class="path"></p>
-      <button id="p-gallery" class="btn primary" type="button" hidden>Open in Nutfinder</button>
       <button id="p-app" class="btn primary" type="button">Open in its program</button>
+      <button id="p-gallery" class="btn" type="button" hidden>Open in Nutfinder</button>
       <div class="two"><button id="p-folder" class="btn" type="button">Show in folder</button><button id="p-copy" class="btn" type="button">Copy path</button><button id="p-delete" class="btn" type="button" aria-label="Delete" title="Move this file to the Recycle Bin (Delete)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.3 8.5v5M11.7 8.5v5"/></svg></button></div>
       <button id="p-convert" class="btn" type="button" hidden>Convert to STEP…</button>
       <div id="p-measures" class="measures" hidden></div>
@@ -285,6 +285,9 @@
         <div id="s-new" class="card" hidden>
           <div class="row"><div><b id="s-new-title"></b><span id="s-new-size" class="hint"></span><progress id="s-new-share" aria-label="Download" hidden></progress></div><button id="s-install" class="btn primary" type="button">Install and restart</button></div>
           <div id="s-news" class="news"></div>
+        </div>
+        <div class="card">
+          <div class="row"><div><b>Support Nutfinder</b><span id="s-coffee-note" class="hint" aria-live="polite">Nutfinder is free. If it saves you time, you can buy me a coffee.</span></div><button id="s-coffee" class="btn" type="button" title="Opens buymeacoffee.com in your browser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h14v6.5a5.5 5.5 0 0 1-5.5 5.5h-3A5.5 5.5 0 0 1 3 15.5zM17 11h1.7a3.2 3.2 0 0 1 0 6.4H16.7M7.5 2.5c-1.2 1.5 1.2 2.2 0 3.7M12.5 2.5c-1.2 1.5 1.2 2.2 0 3.7"/></svg>Buy me a coffee</button></div>
         </div>
     </section>
     <button id="s-close" class="round close" type="button" aria-label="Close the settings" title="Close (Esc)">×</button>

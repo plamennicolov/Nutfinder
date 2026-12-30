@@ -343,6 +343,7 @@ impl Service {
                 self.rescan(query.text("retry_failed") == "true");
                 fine()
             }
+            ("POST", ["api", "support"]) => opened(programs::open_support(), "The page for support"),
             ("GET", ["api", "updates"]) => say(self.updates.report()),
             (method, ["api", "updates", action @ ..]) => self.update(method, action),
             _ => Err(Refusal::new(404, "not_found")),
@@ -534,13 +535,17 @@ pub fn open(path: &Path, chosen: &programs::Chosen) -> Answer {
     if !path.is_file() {
         return Err(Refusal::new(404, "file_missing"));
     }
-    match programs::open(path, chosen) {
+    opened(programs::open(path, chosen), &path.to_string_lossy())
+}
+
+fn opened(result: std::result::Result<(), Refused>, what: &str) -> Answer {
+    match result {
         Ok(()) => fine(),
         Err(Refused::None) => Err(Refusal::new(409, "no_program")),
         Err(Refused::Missing) => Err(Refusal::new(409, "program_missing")),
         Err(Refused::WindowsOnly) => Err(Refusal::new(501, "windows_only")),
         Err(Refused::Failed(reason)) => {
-            log::warn!("{} could not be opened with its program: {reason}", path.display());
+            log::warn!("{what} could not be opened with its program: {reason}");
             Err(Refusal(422, json!({"code": "program_failed", "detail": reason})))
         }
     }

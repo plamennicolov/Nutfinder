@@ -9,6 +9,9 @@ use serde_json::{json, Value};
 
 use crate::kinds::{ending, is_scan, kind_of, KINDS};
 
+/// Where people can thank the maker of Nutfinder
+const SUPPORT: &str = "https://buymeacoffee.com/plamennicolov";
+
 /// A program on this computer
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Program {
@@ -114,6 +117,11 @@ pub fn open(file: &Path, chosen: &Chosen) -> Result<(), Refused> {
         Some(program) => system::open_with(file, &ending, program),
         None => system::open(file, &ending),
     }
+}
+
+/// Show the page for support in the usual browser
+pub fn open_support() -> Result<(), Refused> {
+    system::browse(SUPPORT)
 }
 
 #[cfg(windows)]
@@ -260,6 +268,11 @@ mod system {
         in_shell(|| execute(file, "", None))
     }
 
+    /// Only for an address that is part of this program
+    pub fn browse(address: &'static str) -> Result<(), Refused> {
+        in_shell(|| execute(Path::new(address), "", None))
+    }
+
     /// The way in which the program wants to be started for such files, if Windows knows it
     fn invoke(file: &Path, ending: &str, program: &Program) -> Option<windows::core::Result<()>> {
         // SAFETY: only on a thread of `in_shell`, with objects that live through the calls
@@ -304,6 +317,10 @@ mod system {
     }
 
     pub fn open(_: &Path, _: &str) -> Result<(), Refused> {
+        Err(Refused::WindowsOnly)
+    }
+
+    pub fn browse(_: &'static str) -> Result<(), Refused> {
         Err(Refused::WindowsOnly)
     }
 
