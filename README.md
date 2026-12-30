@@ -93,6 +93,8 @@ allow it in the settings.
 If something looks wrong or a file does not open, please
 [report it](https://github.com/plamennicolov/Nutfinder/issues).
 
+Nutfinder is free. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/plamennicolov).
+
 ## Build it yourself
 
 Nutfinder is written in Rust, with an interface in plain JavaScript. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) describes
